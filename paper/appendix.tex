@@ -158,40 +158,8 @@ figures in the main text are therefore the conservative ones.
 \section{The Judge-Pair Confound}
 \label{app:confound}
 
-\begin{table}[H]
-\caption{Judge-pair agreement and within-judge axis rates. The pairs differ by
-a factor of five on the fabrication types; the within-judge rates hold the
-judge fixed, and the dominant axis is reproduced by every judge for every
-source LLM it sees.}
-\label{tab:confound}
-\centering\footnotesize
-\begin{tabular}{llrrr}
-\toprule
-\multicolumn{5}{l}{\textbf{(a) Pair agreement, Cohen's $\kappa$}} \\
-Source LLM & Judged by & H1 & H5 & overall \\
-\midrule
-Claude & GPT + Gemini    & 0.850 & 0.845 & 0.809 \\
-GPT    & Claude + Gemini & 0.415 & 0.475 & 0.580 \\
-Gemini & Claude + GPT    & 0.148 & 0.138 & 0.614 \\
-\bottomrule
-\end{tabular}
-
-\vspace{1em}
-
-\begin{tabular}{llrrrl}
-\toprule
-\multicolumn{6}{l}{\textbf{(b) Within-judge axis rates (\%)}} \\
-Judge & Source LLM & Fabrication & Omission & Distortion & Dominant \\
-\midrule
-Claude & GPT    & 28.6 & 55.7 & 42.7 & omission \\
-Claude & Gemini & 66.7 & 54.3 & 39.8 & fabrication \\
-GPT    & Claude & 77.8 & 41.7 & 36.0 & fabrication \\
-GPT    & Gemini & 79.2 & 49.4 & 38.1 & fabrication \\
-Gemini & Claude & 72.7 & 44.5 & 26.8 & fabrication \\
-Gemini & GPT    & 44.1 & 53.1 & 33.1 & omission \\
-\bottomrule
-\end{tabular}
-\end{table}
+The pair agreements and within-judge rates are in
+Table~\ref{tab:confound} of the main text.
 
 \section{Label-Source Divergence, All Features}
 \label{app:divergence}
@@ -245,6 +213,8 @@ grounded+surface    & 0.691 & 0.607 & 0.599 & 0.646 & 0.652 \\
 DeBERTa-v3, 512     & \textbf{0.776} & \textbf{0.888} & \textbf{0.850} & \textbf{0.820} & \textbf{0.729} \\
 ModernBERT, 1{,}280 & 0.707 & 0.775 & 0.725 & 0.724 & 0.644 \\
 ModernBERT, 2{,}048 & 0.729 & 0.803 & 0.742 & 0.746 & 0.642 \\
+\midrule
+Qwen3.8-27B, prompted & 0.677 & 0.839 & 0.820 & 0.779 & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -256,3 +226,60 @@ The verbatim judge rubric, the human-rater instructions, the per-cell
 hallucination rates for all 24 source-LLM-by-strategy combinations, and the
 datasheet are in the released artifact, which also regenerates every table
 above from the raw per-judge verdicts.
+
+\section*{H\quad Held-out strategy and held-out generation}
+
+The held-out-strategy split isolates what is specific to the source LLM rather than to distribution shift in general. Training on single-turn strategies and testing on multi-turn ones costs TF-IDF almost nothing: macro 0.846 to 0.837, binary 0.820 to 0.808 (Appendix~\ref{app:strategy}), and the other feature sets behave the same way. A detector that has never seen multi-turn reports handles them; one that has never seen a source LLM does not.
+
+Transfer also depends on whether a similar failure profile appears in training: holding out GPT, the only omission-dominant family, drops embedding scene-fabrication AUC to $0.527$ (Table~\ref{tab:perfold}), while holding out Claude raises it to $0.853$.
+
+The divergence is specific to verbosity, not to disagreement in general. The same comparison for the reference-conditioned features gives negative gaps on almost every type, reaching $-0.236$ on scene fabrication. Only report length predicts the judge better than it predicts a human reader.
+
+\subsection*{Held-out generation}
+\label{app:xgen}
+
+Leave-one-source-out withholds a model family. A deployment meets a narrower
+change, a version update within one family, which the corpus cannot pose
+because every report comes from one generation. A pilot reported by
+prior work \citep{priorwork2026} ran the same eight-technique protocol on the
+previous generation of each family (Claude Sonnet 4, GPT-4o, Gemini 2.0 Flash)
+over 19 videos, 15 of which are also in our corpus.
+
+We train TF-IDF on current-generation reports of the other 792 videos and test
+on the 456-report pilot restricted to those 15 videos, 360 reports. The split
+is video-disjoint, so the task, the videos and the label scheme are fixed and
+only the generation changes. Pilot labels are rebuilt from the raw per-judge
+verdicts under the same conjunctive rule as the released labels.
+
+\begin{table}[H]
+\caption{Held-out generation, TF-IDF. Intervals are 1{,}000-resample bootstrap
+percentiles on the 360-report test set.}
+\centering\footnotesize
+\begin{tabular}{lrrr}
+\toprule
+Target & AUC & 95\% CI & positive rate \\
+\midrule
+H1 scene fabrication   & 0.688 & [0.599, 0.780] & 0.100 \\
+H2 crime misclass.     & 0.820 & [0.766, 0.872] & 0.136 \\
+H3 crime missed        & 0.791 & [0.731, 0.843] & 0.244 \\
+H4 severity minim.     & 0.706 & [0.488, 0.894] & 0.025 \\
+H5 entity fabrication  & 0.736 & [0.670, 0.797] & 0.217 \\
+H6 phantom actors      & 0.689 & [0.599, 0.768] & 0.131 \\
+\midrule
+binary                 & 0.609 & [0.550, 0.666] & 0.533 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+By axis: fabrication 0.704, omission 0.791, distortion 0.763, against 0.876,
+0.854 and 0.797 in distribution. The ordering inverts as it does under
+held-out source, where the same detector gives 0.686, 0.793 and 0.744.
+
+Two limits. At 360 reports the fabrication and omission intervals overlap,
+which they do not in any fold of the main corpus, so the separation is
+directional here rather than established. And the judging models differ across
+generations as well as the generators, so this measures generator-and-judge
+shift together; the prior study says the same of its own cross-generation
+check, and compares only profile shape for that reason. We therefore report
+this as corroboration of the held-out-source result rather than as an
+independent confirmation of it.

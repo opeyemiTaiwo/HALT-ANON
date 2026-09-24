@@ -63,6 +63,8 @@ ap.add_argument('--out', default=os.environ.get('HALLUBENCH_OUT', '.') + '/llm_d
 ap.add_argument('--raw', default=os.environ.get('HALLUBENCH_OUT', '.') + '/llm_detector_raw.csv')
 ap.add_argument('--n-per-fold', type=int, default=300)
 ap.add_argument('--batch', type=int, default=8)
+ap.add_argument('--load-4bit', action='store_true',
+                help='NF4 quantisation: a 32B model then fits in ~18 GB')
 ap.add_argument('--max-ref', type=int, default=1500)
 ap.add_argument('--max-rep', type=int, default=3000)
 ap.add_argument('--seed', type=int, default=42)
@@ -88,11 +90,19 @@ print('device:', dev, '| model:', args.model)
 tok = AutoTokenizer.from_pretrained(args.model, padding_side='left')
 if tok.pad_token is None:
     tok.pad_token = tok.eos_token
-model = AutoModelForCausalLM.from_pretrained(
-    args.model,
-    torch_dtype=(torch.bfloat16 if dev == 'cuda' and torch.cuda.is_bf16_supported()
-                 else torch.float16 if dev == 'cuda' else torch.float32),
-    device_map='auto')
+_dtype = (torch.bfloat16 if dev == 'cuda' and torch.cuda.is_bf16_supported()
+          else torch.float16 if dev == 'cuda' else torch.float32)
+if args.load_4bit:
+    from transformers import BitsAndBytesConfig
+    _qc = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type='nf4',
+                             bnb_4bit_compute_dtype=_dtype,
+                             bnb_4bit_use_double_quant=True)
+    model = AutoModelForCausalLM.from_pretrained(
+        args.model, quantization_config=_qc, device_map='auto')
+    print('  loaded in 4-bit (NF4)')
+else:
+    model = AutoModelForCausalLM.from_pretrained(
+        args.model, torch_dtype=_dtype, device_map='auto')
 model.eval()
 
 

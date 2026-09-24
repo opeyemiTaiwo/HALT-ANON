@@ -19,7 +19,7 @@ fabrication, H5 entity fabrication and H6 phantom actors, which invent content
 absent from the footage; H3 crime missed, which drops the criminal act; and H2
 crime misclassification and H4 severity minimization, which misstate its nature
 or gravity. These group onto three axes, \emph{fabrication}, \emph{omission}
-and \emph{distortion}. We report per-type AUC and $F_1$, a macro over the six,
+and \emph{distortion}. We report per-type AUC, a macro over the six,
 a macro restricted to the reliable types (Section~\ref{sec:labels}), and a
 binary any-hallucination score.
 
@@ -32,7 +32,9 @@ and every analysis in Section~\ref{sec:results}.
 
 The inherited corpus is $19{,}361$ reports on 807 UCF-Crime videos
 \citep{sultani2018real} with UCA annotations \citep{yuan2024towards} as
-reference, written by three frontier multimodal LLMs under eight prompting
+reference, written by Claude Opus 4.7, GPT-5.5 and Gemini 3.1 Pro (Claude, GPT
+and Gemini below), the frontier releases of 2026 and all three still
+current on their providers' APIs at submission, under eight prompting
 strategies. Two of its properties make the held-out-source question askable.
 It is fully crossed up to seven failed API calls, so withholding a source LLM
 holds
@@ -42,13 +44,13 @@ regularity Section~\ref{sec:results} shows detectors exploiting.
 
 \begin{figure}[!b]
 \centering
-\includegraphics[width=\textwidth]{fig_pipeline}
+\includegraphics[width=0.80\textwidth]{fig_pipeline}
 \caption{The \textsc{halt} pipeline. The shaded band is inherited; the
 remainder is this paper: aggregating the raw verdicts into labels whose
 per-type reliability is calibrated against an independently scored subset,
 partitioning the corpus into four video-disjoint splits, and evaluating four
-detector families against a base-rate control that reads no report text. In
-step 2 each cell is one report, rows are source LLMs and columns are
+detector families against a base-rate control that reads no report text. In step 2
+each cell is one report, rows are source LLMs and columns are
 video-by-strategy conditions; existing benchmarks admit only the standard
 split.}
 \label{fig:pipeline}
