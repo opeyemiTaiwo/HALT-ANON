@@ -1,0 +1,6 @@
+detector,fab drop,ratio,ratio no H1,ANY (LOSO)
+tfidf (linear),-0.191,3.1,2.7,0.566
+"DeBERTa-v3, 512",-0.104,2.4,2.2,0.729
+"ModernBERT-base, 1280",-0.163,1.7,1.5,0.644
+"ModernBERT-base, 2048",-0.145,1.4,1.1,0.642
+"ModernBERT-large, 1280",-0.202,-1.13,-0.74,0.505

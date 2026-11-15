@@ -12,7 +12,8 @@ the transfer result:
       looks up which source LLM wrote the report and returns that source's
       training-set prevalence for the label. Whatever AUC this reaches is
       attributable to source identity alone. Comparing it against the full
-      detector, on the above-chance scale, gives the share of the detector's
+      detector, on the above-chance scale, gives the base-rate fraction: a
+      descriptive ratio of AUCs, not a causal share or variance decomposition, of the detector's
       signal that source identity supplies.
 
 CPU only, a few minutes. No GPU, no network.
@@ -61,7 +62,7 @@ for m in sorted(df.model.unique()):
 
 # ---------------------------------------------------------------- (b)
 print('\n=== (b) BASE-RATE PREDICTOR vs FULL DETECTOR ===')
-print(f"{'type':6s}{'axis':13s}{'base rate':>10s}{'tfidf':>8s}{'share':>8s}")
+print(f"{'type':6s}{'axis':13s}{'base rate':>10s}{'tfidf':>8s}{'fraction':>9s}")
 rows = []
 for t in TARGETS:
     y = df[t].to_numpy()
@@ -77,16 +78,16 @@ for t in TARGETS:
     auc_full = roc_auc_score(y[te], d.predict_proba(X[te])[:, 1])
     share = (auc_base - 0.5) / (auc_full - 0.5) if auc_full > 0.5 else float('nan')
     rows.append({'target': t, 'axis': AXIS[t], 'auc_base_rate': round(auc_base, 3),
-                 'auc_tfidf': round(auc_full, 3), 'share_of_signal': round(share, 3)})
-    print(f'{t:6s}{AXIS[t]:13s}{auc_base:10.3f}{auc_full:8.3f}{share:7.0%}')
+                 'auc_tfidf': round(auc_full, 3), 'baserate_fraction': round(share, 4)})
+    print(f'{t:6s}{AXIS[t]:13s}{auc_base:10.3f}{auc_full:8.3f}{share:8.0%}')
 
 res = pd.DataFrame(rows)
 res.attrs['source_accuracy'] = acc
 res.to_csv(args.out, index=False)
 
-fab = res[res.axis == 'fabrication'].share_of_signal
-omi = res[res.axis == 'omission'].share_of_signal
-print(f'\n  fabrication: {fab.min():.0%}-{fab.max():.0%} of the signal is source identity')
+fab = res[res.axis == 'fabrication'].baserate_fraction
+omi = res[res.axis == 'omission'].baserate_fraction
+print(f'\n  fabrication: base-rate fraction {fab.min():.0%} to {fab.max():.0%}')
 print(f'  omission   : {omi.mean():.0%}')
 print('\n  -> that is why fabrication loses most when the source is withheld')
 print('\nwrote ->', args.out)

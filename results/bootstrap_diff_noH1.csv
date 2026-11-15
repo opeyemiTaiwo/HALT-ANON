@@ -1,0 +1,2 @@
+axis_fabrication,fab_drop,other_drop,difference,ci_low,ci_high,n_resamples,excludes_zero
+H5+H6,-0.166,-0.0562,-0.1097,-0.1237,-0.095,1000,True

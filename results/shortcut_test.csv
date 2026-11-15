@@ -1,0 +1,8 @@
+target,axis,auc_base_rate,auc_tfidf,baserate_fraction
+H1,fabrication,0.777,0.882,0.7252
+H2,distortion,0.595,0.773,0.3469
+H3,omission,0.545,0.854,0.1265
+H4,distortion,0.599,0.822,0.3088
+H5,fabrication,0.773,0.888,0.7035
+H6,fabrication,0.662,0.859,0.4527
+any_hallucination,binary,0.725,0.82,0.7012

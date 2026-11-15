@@ -15,7 +15,7 @@ Expected files in RAW_DIR (names as released):
     embedding_index.csv                  row order for the .npy, optional
     Rater-A-scores-807.xlsx              human rater A, 130 reports
     Rater-B-scores-807.xlsx              human rater B, 130 reports
-    Panel-A-scores-807.xlsx              panel labels for the same 130
+    Panel-A-scores-807.xlsx              optional; only 03_artifact_test.py (submission Table 4)
     UCFCrime_Train.json / _Val / _Test   UCA annotations, optional (audit only)
 
 IMPORTANT: full_labeled_dataset_full.csv aggregates the two judges with OR and

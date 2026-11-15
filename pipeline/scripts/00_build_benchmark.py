@@ -27,8 +27,7 @@ def log(m=""):
 
 
 require("panel_raw_judge_labels_full.csv", "full_labeled_dataset_full.csv",
-        "Rater-A-scores-807.xlsx", "Rater-B-scores-807.xlsx",
-        "Panel-A-scores-807.xlsx")
+        "Rater-A-scores-807.xlsx", "Rater-B-scores-807.xlsx")
 
 banner("STEP 0  build benchmark")
 
@@ -80,7 +79,12 @@ assert bench.model_output.notna().all(), "text join incomplete"
 log("\n## 3. Label reliability against human raters (n=130)\n")
 ra = pd.read_excel(RAW_DIR / "Rater-A-scores-807.xlsx")
 rb = pd.read_excel(RAW_DIR / "Rater-B-scores-807.xlsx")
-pa = pd.read_excel(RAW_DIR / "Panel-A-scores-807.xlsx")
+# panel side = the RELEASED labels (two-judge conjunction) for the same 130
+# reports, i.e. the labels every detector is trained and tested on. (An earlier
+# version read Panel-A-scores-807.xlsx, a different aggregation distributed with
+# the prior study's validation subset; it is no longer used.)
+pa = ra[JOIN].merge(lab[JOIN + H], on=JOIN, how="left", validate="one_to_one")
+pa = pa.rename(columns={h: f"panel_{h}" for h in H})
 
 rows = []
 tiers = {}
@@ -91,13 +95,15 @@ for h in H:
     k_hh = cohen_kappa_score(a, b)
     k_pc = cohen_kappa_score(a[agreed], pan[agreed])
     tier = "high" if k_pc >= 0.65 else ("medium" if k_pc >= 0.40 else "low")
+    tier_r = "high" if k_hh >= 0.65 else ("medium" if k_hh >= 0.40 else "low")
     tiers[h] = tier
     rows.append({"type": h, "axis": AXIS_OF[h], "n_consensus": int(agreed.sum()),
                  "kappa_human_human": round(k_hh, 3),
-                 "kappa_panel_consensus": round(k_pc, 3), "tier": tier})
+                 "kappa_panel_consensus": round(k_pc, 3), "tier": tier,
+                 "tier_raters": tier_r})
 tier_df = pd.DataFrame(rows)
 log(tier_df.to_markdown(index=False))
-log(f"\n- macro kappa: {tier_df.kappa_panel_consensus.mean():.3f}  (paper 0.556)")
+log(f"\n- macro kappa: {tier_df.kappa_panel_consensus.mean():.3f}  (paper 0.512)")
 log("- NOTE: these kappas are computed only on rows where both raters agree; "
     "n varies by type and is reported above.")
 log(f"- low-reliability types (exclude from headline macro): "

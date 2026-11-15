@@ -42,7 +42,7 @@ Place these in `$HALLUBENCH_RAW`. Names are as released.
 | `full_labeled_dataset_full.csv` | yes | report text only |
 | `Rater-A-scores-807.xlsx` | yes | human validation |
 | `Rater-B-scores-807.xlsx` | yes | human validation |
-| `Panel-A-scores-807.xlsx` | yes | panel labels on the gold subset |
+| `Panel-A-scores-807.xlsx` | no | only `03_artifact_test.py`, the submission version of Table 4; the revision uses the released labels via `17_rebuttal_length.py` |
 | `embeddings_openai.npy` | no | `embed` baseline (skipped if absent) |
 | `embedding_index.csv` | no | row alignment for the above |
 | `UCFCrime_{Train,Val,Test}.json` | no | ground-truth audit sample |

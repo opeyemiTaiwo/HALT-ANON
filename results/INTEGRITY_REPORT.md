@@ -23,16 +23,16 @@ Per-model per-type rate (%):
 
 ## 3. Label reliability against human raters (n=130)
 
-| type   | axis        |   n_consensus |   kappa_human_human |   kappa_panel_consensus | tier   |
-|:-------|:------------|--------------:|--------------------:|------------------------:|:-------|
-| H1     | fabrication |            62 |              -0.012 |                   0.15  | low    |
-| H2     | distortion  |            99 |               0.471 |                   0.7   | high   |
-| H3     | omission    |           110 |               0.533 |                   0.432 | medium |
-| H4     | distortion  |           103 |               0.41  |                   0.583 | medium |
-| H5     | fabrication |            64 |               0.083 |                   0.811 | high   |
-| H6     | fabrication |            84 |               0.191 |                   0.658 | high   |
+| type   | axis        |   n_consensus |   kappa_human_human |   kappa_panel_consensus | tier   | tier_raters   |
+|:-------|:------------|--------------:|--------------------:|------------------------:|:-------|:--------------|
+| H1     | fabrication |            62 |              -0.012 |                   0.173 | low    | low           |
+| H2     | distortion  |            99 |               0.471 |                   0.631 | medium | medium        |
+| H3     | omission    |           110 |               0.533 |                   0.495 | medium | medium        |
+| H4     | distortion  |           103 |               0.41  |                   0.622 | medium | medium        |
+| H5     | fabrication |            64 |               0.083 |                   0.564 | medium | low           |
+| H6     | fabrication |            84 |               0.191 |                   0.588 | medium | low           |
 
-- macro kappa: 0.556  (paper 0.556)
+- macro kappa: 0.512  (paper 0.512)
 - NOTE: these kappas are computed only on rows where both raters agree; n varies by type and is reported above.
 - low-reliability types (exclude from headline macro): ['H1']
 

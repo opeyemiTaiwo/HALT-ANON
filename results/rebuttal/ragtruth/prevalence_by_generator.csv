@@ -1,0 +1,7 @@
+model,baseless,conflict,any
+gpt-3.5-turbo-0613,0.072,0.077,0.135
+gpt-4-0613,0.093,0.051,0.137
+llama-2-13b-chat,0.441,0.316,0.566
+llama-2-70b-chat,0.377,0.192,0.47
+llama-2-7b-chat,0.436,0.305,0.618
+mistral-7B-instruct,0.464,0.361,0.659

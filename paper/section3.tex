@@ -19,18 +19,17 @@ fabrication, H5 entity fabrication and H6 phantom actors, which invent content
 absent from the footage; H3 crime missed, which drops the criminal act; and H2
 crime misclassification and H4 severity minimization, which misstate its nature
 or gravity. These group onto three axes, \emph{fabrication}, \emph{omission}
-and \emph{distortion}. We report per-type AUC, a macro over the six,
+and \emph{distortion}, each an established category: H5 is object
+hallucination as measured by CHAIR \citep{rohrbach2018object} and POPE
+\citep{li2023evaluating}; H1 and H6 are extrinsic and H2 and H4 intrinsic
+hallucinations in the sense of VideoHallucer \citep{wang2024videohallucer};
+and H3 is the omission that ARGUS evaluates separately \citep{rawal2025argus}.
+The forensic setting adds the grouping by consequence: inventing a detail,
+misstating an act and missing the crime are different evidentiary failures. We report per-type AUC, a macro over the six,
 a macro restricted to the reliable types (Section~\ref{sec:labels}), and a
 binary any-hallucination score.
 
-\paragraph{Provenance.} The reports, taxonomy, panel protocol, per-judge
-verdicts and human-validation subset were introduced and released by
-prior work \citep{priorwork2026} to measure hallucination prevalence, and \textsc{halt} reuses all of it as raw material. New here are the
-held-out-source formulation of the detection task, the reliability tiering, the
-four splits, the reference-conditioned and encoder detectors,
-and every analysis in Section~\ref{sec:results}.
-
-The inherited corpus is $19{,}361$ reports on 807 UCF-Crime videos
+The corpus we inherit \citep{adeniran2026beyond} is $19{,}361$ reports on 807 UCF-Crime videos
 \citep{sultani2018real} with UCA annotations \citep{yuan2024towards} as
 reference, written by Claude Opus 4.7, GPT-5.5 and Gemini 3.1 Pro (Claude, GPT
 and Gemini below), the frontier releases of 2026 and all three still
@@ -42,19 +41,7 @@ the input fixed by construction. And verbosity varies by a factor of three under
 task, 580 mean words per report for GPT against $1{,}802$ for Gemini, the
 regularity Section~\ref{sec:results} shows detectors exploiting.
 
-\begin{figure}[!b]
-\centering
-\includegraphics[width=0.80\textwidth]{fig_pipeline}
-\caption{The \textsc{halt} pipeline. The shaded band is inherited; the
-remainder is this paper: aggregating the raw verdicts into labels whose
-per-type reliability is calibrated against an independently scored subset,
-partitioning the corpus into four video-disjoint splits, and evaluating four
-detector families against a base-rate control that reads no report text. In step 2
-each cell is one report, rows are source LLMs and columns are
-video-by-strategy conditions; existing benchmarks admit only the standard
-split.}
-\label{fig:pipeline}
-\end{figure}
+
 
 
 \subsection{Labels and their reliability}
@@ -65,7 +52,7 @@ split.}
 The inherited labels come from a panel of the same three models acting as
 judges \citep{zheng2023judging}, each report scored by the two that did not
 write it, so self-preference bias \citep{panickssery2024llm} is structurally
-excluded \citep{priorwork2026}. Three properties of that design matter
+excluded \citep{adeniran2026beyond}. Three properties of that design matter
 here. It yields two verdicts per report under a conjunctive rule, so
 alternative rules can be applied post hoc
 (Section~\ref{sec:corpusstats}). Judge inputs cap the reference at $1{,}500$
@@ -88,18 +75,28 @@ Section~\ref{sec:corpusstats} reports it.
 
 
 Each video contributes 24 reports, so a split over reports would let a detector
-memorise the video rather than learn the phenomenon; Figure~\ref{fig:pipeline}
-shows the three partitions.
-The standard and held-out-strategy splits are therefore video-disjoint. The
+memorise the video rather than learn the phenomenon.
+The standard and held-out-strategy (Appendix~\ref{app:strategy}) splits are therefore video-disjoint. The
 held-out-source split is not, since every video is described by every source
 LLM; Section~\ref{sec:inversion} reports a disjointness-enforced variant under
 which the effect is larger, so the main tables are conservative.
 
+All intervals are 95\% percentile intervals from 1{,}000 bootstrap resamples
+of the 807 videos, each video carrying all of its reports, with one draw shared
+by every condition so that differences between conditions are paired. They
+are conditional on the three source LLMs: with three sources, resampling
+sources is not informative, so we report variation across sources fold by fold
+instead. The TF-IDF vocabulary is fitted on all report text without labels,
+a transductive choice; fitting it on training text only leaves every result
+unchanged in direction (Appendix~\ref{app:robust}).
+
 We provide reference detectors in two families. The first is linear: five
 logistic regressions with balanced class weights, differing only in features.
-\textbf{Surface} uses verbosity, sentence statistics, hedging density, numeric
-detail density, type-token ratio, truncation length, and source and strategy
-identity indicators; \textbf{surface-noid} drops the identity features;
+Hand-built features describing how a report is written, rather than what it
+claims, make up \textbf{surface}: verbosity, sentence statistics, hedging
+density, numeric detail density, type-token ratio, truncation length, and
+source and strategy identity indicators. \textbf{surface-noid} is the same set
+without the identity indicators;
 \textbf{tfidf} uses word 1--2 gram TF-IDF; \textbf{embed} uses sentence
 embeddings; and \textbf{grounded} uses report-versus-reference features only,
 namely the rate of report tokens absent from the reference, the rate of
@@ -113,12 +110,12 @@ the linear baselines. Context length is chosen rather than defaulted: the judge
 saw about 1{,}125 tokens, so a detector at 512 sees less than the judge did. We
 report \textbf{DeBERTa-v3-base} at its 512-token limit, \textbf{ModernBERT-base}
 at 1{,}280, matching the judge's view, and ModernBERT at 2{,}048, exceeding
-it.
+it. Training settings, seeds and model versions are in
+Appendix~\ref{app:repro}; DeBERTa is run with three seeds.
 
 The corpus, per-judge verdicts, aggregated labels and rubrics were released
 with the prior study. \textsc{halt} adds, and releases: the reliability tiers
 with supporting $n$, the four splits, reference implementations of every
 detector, and a datasheet \citep{gebru2021datasheets}. The artifact is
 available at \url{https://anonymous.4open.science/r/HALT-ANON-7FF2/}.
-Supporting tables cited below are in Appendices~\ref{app:strategy}
-to~\ref{app:rubrics} of this paper.
+Every analysis script added for this revision is in the same artifact.
