@@ -189,14 +189,48 @@ Detector & Held out & H1 & H2 & H3 & H4 & H5 & H6 & ANY \\
 \end{tabular}
 \end{table}
 
+\paragraph{The other linear detectors.} Table~\ref{tab:strictlinear} gives
+the strict split for the remaining linear feature sets, fitted exactly as in
+Section~\ref{sec:method}. The asymmetry holds for every one, with every ratio
+interval above one, and is larger under the strict split than under held-out
+source for the reference-conditioned features. Three configurations are not in
+the strict tables. The prompted Qwen detector is never trained, so a strict
+split changes only its test set; its held-out-source results are in
+Table~\ref{tab:families}. The embedding features are OpenAI embeddings that are
+not part of the released corpus, and ModernBERT at 2{,}048 tokens was not
+rerun with saved predictions; both are reported under held-out source in
+Table~\ref{tab:grounded}.
+
+\begin{table}[H]
+\caption{Linear detectors under held-out source (LOSO) and the strict split.
+Drops are fold means of the strict split, by axis; ratios are fabrication drop
+over the larger of the other two, with 95\% intervals from 1{,}000 paired
+video resamples.}
+\label{tab:strictlinear}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrr}
+\toprule
+ & LOSO & \multicolumn{3}{c}{strict drop} & strict \\
+\cmidrule(lr){3-5}
+Features & ratio & fabr. & omis. & dist. & ratio \\
+\midrule
+tfidf        & 3.1 $[2.14, 4.93]$  & $-$0.209 & $-$0.074 & $-$0.090 & 2.33 $[1.97, 2.79]$ \\
+surface      & 1.55 $[1.28, 1.80]$ & $-$0.216 & $-$0.154 & $-$0.132 & 1.40 $[1.16, 1.66]$ \\
+surface-noid & 1.68 $[1.27, 2.00]$ & $-$0.154 & $-$0.116 & $-$0.097 & 1.34 $[1.04, 1.67]$ \\
+grounded     & 1.66 $[1.06, 2.44]$ & $-$0.107 & $-$0.060 & $-$0.039 & 1.77 $[1.29, 2.47]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \paragraph{Rerunning ModernBERT.} We reran ModernBERT at 1{,}280 tokens with
 two seeds and saved predictions. Both reproduce the standard split
-(fabrication axis $0.874$ and $0.870$, against $0.870$ in the submitted run). In
+(fabrication axis $0.874$ and $0.870$, against $0.870$ in the original run). In
 seed 42 the held-out-Gemini fold collapsed on every type (H2 AUC $0.368$, below
 chance), giving a held-out-source ratio of $1.29$ $[1.14, 1.49]$; in seed 43 the
 same fold trains normally (H2 $0.797$) and the ratio is $2.43$, with a
 fabrication drop of $0.140$ against $0.058$ for omission and $0.056$ for
-distortion. The submitted run's $1.68$ (Table~\ref{tab:families}) lies between
+distortion. The original run's $1.68$ (Table~\ref{tab:families}) lies between
 the two, so the collapse is a one-off training failure rather than a property
 of the split. On the strict split the two seeds give ratios of $1.69$ and
 $1.94$, and in both seeds holding out Claude produces no fabrication-specific
@@ -205,7 +239,7 @@ loss (fabrication drops of $0.026$ and $0.027$ under held-out source).
 \section{The Judge-Pair Confound}
 \label{app:confound}
 
-The pair agreements are in Table~\ref{tab:confound} of the main text and the
+The pair agreements are in Table~\ref{tab:confound} and the
 within-judge axis rates in Table~\ref{tab:withinjudge}. Both failures of the
 within-judge reproduction fall on the GPT judge and on fabrication types, where
 it flags nearly everything it sees ($92.0\%$ and $96.1\%$ on scene
@@ -214,6 +248,22 @@ ordering rests on a 4 to 7 point within-judge margin and is judge-dependent;
 the two orderings involving GPT, at 29 to 41 points and reproduced by every
 judge, are robust. Appendix~\ref{app:fixedjudge} reaches the same conclusion
 with a single external judge.
+
+\begin{table}[H]
+\caption{Judge-pair agreement. The pairs differ by a factor of five on the
+fabrication types; within-judge rates are in Table~\ref{tab:withinjudge}.}
+\label{tab:confound}
+\centering\footnotesize
+\begin{tabular}{llrrr}
+\toprule
+Source LLM & Judged by & H1 & H5 & overall \\
+\midrule
+Claude & GPT + Gemini    & 0.850 & 0.845 & 0.809 \\
+GPT    & Claude + Gemini & 0.415 & 0.475 & 0.580 \\
+Gemini & Claude + GPT    & 0.148 & 0.138 & 0.614 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{table}[H]
 \caption{Within-judge axis rates (\%). Each judge scores exactly two source
@@ -362,16 +412,17 @@ H6 Phantom Actors          & 0.596 & 0.607 & 0.442 & 0.450 & 0.370 & 0.450 \\
 \begin{table}[H]
 \caption{Feature sets and encoders under leave-one-source-out, averaged over
 the three folds. Axis scores are the mean per-type AUC within the axis. Among
-the linear detectors, reference-conditioned features are the only ones that
-recover binary detection; the fine-tuned encoders exceed them without
-grounding.}
+the linear detectors, reference-conditioned features give the highest binary
+AUC; the fine-tuned encoders exceed them without grounding. The surface row's
+binary AUC is lifted by the held-out-Claude fold, where 99\% of reports carry
+some hallucination.}
 \label{tab:grounded}
 \centering\small
 \begin{tabular}{lrrrrr}
 \toprule
 Features & Fabrication & Omission & Distortion & \textsc{macro} & ANY \\
 \midrule
-surface             & 0.584 & 0.506 & 0.545 & 0.558 & 0.583 \\
+surface             & 0.616 & 0.507 & 0.546 & 0.575 & 0.651 \\
 nli-grounded        & 0.599 & 0.625 & 0.526 & 0.579 & 0.632 \\
 embed               & 0.670 & 0.719 & 0.657 & 0.674 & 0.595 \\
 tfidf               & 0.686 & 0.793 & 0.744 & 0.723 & 0.566 \\
@@ -574,3 +625,43 @@ distribution, the same inversion as under held-out source. At 360 reports the
 fabrication and omission intervals overlap, and judges change with the
 generation too, so this is exploratory corroboration, not independent
 confirmation.
+
+\section{FaithBench}
+\label{app:faithbench}
+
+FaithBench \citep{bao2025faithbench} holds 800 summaries written by ten LLMs
+from eight families for the same 80 source documents, each labelled by expert
+annotators; we label a summary hallucinated when its worst annotation is
+\emph{Unwanted} ($60.6\%$ of summaries). Splits are document-disjoint over five
+folds. The standard split keeps every LLM in training; the strict split also
+holds one LLM out of training and tests on it ($10 \times 5$ folds). Detectors
+match Section~\ref{sec:mitigation}, with the source document as the reference.
+AUC is computed on pooled out-of-fold predictions, with 95\% intervals from
+1{,}000 resamples of the 80 documents.
+
+\begin{table}[H]
+\caption{FaithBench under the standard and strict splits.}
+\label{tab:faithbench}
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Detector & standard & strict & drop [95\% CI] \\
+\midrule
+tfidf           & 0.603 & 0.574 & $-$0.028 [$-$0.049, $-$0.009] \\
+tfidf +bal      & 0.597 & 0.571 & $-$0.026 [$-$0.047, $-$0.006] \\
+ref only        & 0.605 & 0.596 & $-$0.009 [$-$0.018, $-$0.001] \\
+tfidf +ref      & 0.630 & 0.612 & $-$0.018 [$-$0.030, $-$0.005] \\
+tfidf +ref +bal & 0.626 & 0.608 & $-$0.017 [$-$0.030, $-$0.004] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A classifier names which of the ten LLMs wrote a summary with accuracy $0.551$,
+against a chance rate of $0.100$, so the source is recoverable here too. Because
+detectors are near chance even in distribution, as the benchmark's authors
+report, there is little signal for a shortcut to supply: the text-blind base
+rate reaches $0.564$, and its fraction of TF-IDF's above-chance AUC, $0.62$,
+has an interval from $0.16$ to $1.71$ and is not informative. Balancing helps
+little because the ten LLMs' hallucination rates are closer together than in
+\textsc{halt}. The ordering of the losses is the result that carries over:
+reference conditioning loses least on an unseen LLM.

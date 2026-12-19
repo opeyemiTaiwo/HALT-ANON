@@ -18,23 +18,28 @@ is to predict, from $r$ and optionally $g_v$, six binary labels: H1 scene
 fabrication, H5 entity fabrication and H6 phantom actors, which invent content
 absent from the footage; H3 crime missed, which drops the criminal act; and H2
 crime misclassification and H4 severity minimization, which misstate its nature
-or gravity. These group onto three axes, \emph{fabrication}, \emph{omission}
-and \emph{distortion}, each an established category: H5 is object
-hallucination as measured by CHAIR \citep{rohrbach2018object} and POPE
-\citep{li2023evaluating}; H1 and H6 are extrinsic and H2 and H4 intrinsic
-hallucinations in the sense of VideoHallucer \citep{wang2024videohallucer};
-and H3 is the omission that ARGUS evaluates separately \citep{rawal2025argus}.
-The forensic setting adds the grouping by consequence: inventing a detail,
-misstating an act and missing the crime are different evidentiary failures. We report per-type AUC, a macro over the six,
+or gravity. We group the six types by what they do to the evidence, which
+gives three axes. \emph{Fabrication} (H1, H5, H6) adds content absent from
+the footage; \emph{omission} (H3) fails to report the criminal act; and
+\emph{distortion} (H2, H4) misstates the nature or severity of an act that is
+reported. The grouping follows the forensic use: an invented detail, a missed
+crime and a misstated act are different evidentiary failures, with different
+consequences for an investigator. Each type also matches an established
+category. H5 is object hallucination as measured by CHAIR
+\citep{rohrbach2018object} and POPE \citep{li2023evaluating}; H1 and H6 are
+extrinsic and H2 and H4 intrinsic hallucinations in the sense of VideoHallucer
+\citep{wang2024videohallucer}; and H3 is the omission that ARGUS evaluates
+separately \citep{rawal2025argus}. We report per-type AUC, a macro over the six,
 a macro restricted to the reliable types (Section~\ref{sec:labels}), and a
 binary any-hallucination score.
 
 The corpus we inherit \citep{adeniran2026beyond} is $19{,}361$ reports on 807 UCF-Crime videos
 \citep{sultani2018real} with UCA annotations \citep{yuan2024towards} as
 reference, written by Claude Opus 4.7, GPT-5.5 and Gemini 3.1 Pro (Claude, GPT
-and Gemini below), the frontier releases of 2026 and all three still
-current on their providers' APIs at submission, under eight prompting
-strategies. Two of its properties make the held-out-source question askable.
+and Gemini below) under eight prompting strategies. These are the commercial
+frontier systems of 2026, all still current on their providers' APIs at the
+time of writing, and so the models a forensic deployment would actually use;
+the question is whether a detector transfers across them. Two of its properties make the held-out-source question askable.
 It is fully crossed up to seven failed API calls, so withholding a source LLM
 holds
 the input fixed by construction. And verbosity varies by a factor of three under an identical
@@ -86,12 +91,18 @@ of the 807 videos, each video carrying all of its reports, with one draw shared
 by every condition so that differences between conditions are paired. They
 are conditional on the three source LLMs: with three sources, resampling
 sources is not informative, so we report variation across sources fold by fold
-instead. The TF-IDF vocabulary is fitted on all report text without labels,
-a transductive choice; fitting it on training text only leaves every result
-unchanged in direction (Appendix~\ref{app:robust}).
+instead. In the main tables the TF-IDF vocabulary is fitted on all report
+text without labels, a transductive choice; fitting it on training text only
+leaves every result unchanged in direction and lowers held-out binary AUC
+further (Section~\ref{sec:shortcut}, Appendix~\ref{app:robust}).
 
-We provide reference detectors in two families. The first is linear: five
-logistic regressions with balanced class weights, differing only in features.
+We do not propose a new detector. The detectors below are reference
+instruments for testing whether apparent detection depends on source identity,
+chosen to run from fully interpretable to high-capacity. The first family is
+linear: five logistic regressions with balanced class weights, differing only in
+features, so that what carries the signal can be read from the features; the
+base-rate control of Section~\ref{sec:shortcut} is its limiting case, a single
+feature.
 Hand-built features describing how a report is written, rather than what it
 claims, make up \textbf{surface}: verbosity, sentence statistics, hedging
 density, numeric detail density, type-token ratio, truncation length, and
@@ -104,9 +115,10 @@ reference tokens absent from the report, Jaccard overlap, reference coverage,
 length ratio and TF-IDF cosine. Identity features are dropped automatically on
 any split where they are constant in training and unseen at test.
 
-The second family is fine-tuned encoders. One encoder per split, six per-type heads plus a
-binary head, report and reference as a sentence pair, positive weights matching
-the linear baselines. Context length is chosen rather than defaulted: the judge
+The second family is fine-tuned encoders. We train one encoder per split, with
+six per-type classification heads and one binary head. Each encoder reads the
+report and its reference as a sentence pair and uses the same positive-class
+weights as the linear detectors. Context length is chosen rather than defaulted: the judge
 saw about 1{,}125 tokens, so a detector at 512 sees less than the judge did. We
 report \textbf{DeBERTa-v3-base} at its 512-token limit, \textbf{ModernBERT-base}
 at 1{,}280, matching the judge's view, and ModernBERT at 2{,}048, exceeding
@@ -118,4 +130,4 @@ with the prior study. \textsc{halt} adds, and releases: the reliability tiers
 with supporting $n$, the four splits, reference implementations of every
 detector, and a datasheet \citep{gebru2021datasheets}. The artifact is
 available at \url{https://anonymous.4open.science/r/HALT-ANON-7FF2/}.
-Every analysis script added for this revision is in the same artifact.
+Every analysis script is in the same artifact.
