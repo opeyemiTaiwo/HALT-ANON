@@ -18,8 +18,8 @@
 \begin{abstract}
 Hallucination detectors are usually trained and tested on text from the same
 language models. We ask whether they learn to recognise hallucination or to
-recognise which model wrote the text. Three commercial frontier multimodal LLMs
-each describe the same 807 surveillance videos under eight prompting
+recognise which model wrote the text. The flagship multimodal LLMs of three
+commercial providers each describe the same 807 surveillance videos under eight prompting
 strategies, giving 19{,}361 forensic reports, and a cross-model panel labels
 each for six hallucination types grouped as fabrication, omission and
 distortion. We find two problems and one fix. First, detectors learn the
@@ -60,8 +60,8 @@ come from the writers or from the judges.
 We study both problems in forensic video reporting. The setting makes the
 stakes concrete, since an invented detail and a missed crime are different
 evidentiary failures, and it supplies what most long-form tasks lack: expert
-reference annotations written independently of any model. Three frontier
-multimodal LLMs describe the same 807 videos under the same eight prompts, so
+reference annotations written independently of any model. Three multimodal
+LLMs describe the same 807 videos under the same eight prompts, so
 one model can be withheld while everything else is held fixed.
 
 Our central finding is that in-distribution scores overstate what
@@ -470,7 +470,11 @@ a cost of $0.028$ on the standard split. On FaithBench \citep{bao2025faithbench}
 the same 80 documents under expert labels and detectors are near chance even
 in distribution (TF-IDF $0.603$), every detector still loses on an unseen LLM
 with unseen documents, and reference conditioning cuts that loss from $0.028$
-$[0.009, 0.049]$ to $0.009$ $[0.001, 0.018]$ (Appendix~\ref{app:faithbench}). The fix is cheap and needs only what
+$[0.009, 0.049]$ to $0.009$ $[0.001, 0.018]$ (Appendix~\ref{app:faithbench}). Nor is the gain an artifact of the LLM judges' labels: scored against the
+human raters' consensus on the 130 validated reports, by detectors that never
+saw the report's writer, the fix raises fabrication AUC from $0.592$ to
+$0.702$ (paired gain $0.110$ $[0.020, 0.193]$), with no loss on
+omission (Appendix~\ref{app:humancheck}). The fix is cheap and needs only what
 forensic reporting already has, an independent reference. Binary detection on
 an unseen source nonetheless stays well below its in-distribution level, and
 remains the benchmark's open problem.
@@ -490,8 +494,8 @@ control as standard practice for any detector trained on multi-model data.
 
 \section*{Limitations}
 
-\textbf{Three source LLMs.} We use the three commercial frontier systems a
-deployment would use, but intervals are conditional on them, the encoder
+\textbf{Three source LLMs.} Newer releases and open-weight models are not
+covered, intervals are conditional on these three, the encoder
 asymmetry depends on which one is held out, and three folds is thin evidence
 for model families in general.
 

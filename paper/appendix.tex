@@ -665,3 +665,41 @@ has an interval from $0.16$ to $1.71$ and is not informative. Balancing helps
 little because the ten LLMs' hallucination rates are closer together than in
 \textsc{halt}. The ordering of the losses is the result that carries over:
 reference conditioning loses least on an unseen LLM.
+
+\section{The Mitigation Against Human Labels}
+\label{app:humancheck}
+
+Detectors are trained as in Section~\ref{sec:mitigation}, on panel labels with
+one source LLM held out, and each of the 130 human-validated reports is scored
+by the fold that held its own writer out. The scores are compared with the two
+human raters' consensus, on the reports where they agree (62 to 110 per type), and
+with the panel labels on the same reports. Axis AUC is the mean of the per-type
+AUCs; intervals are from 1{,}000 resamples of the videos.
+
+\begin{table}[H]
+\caption{Held-out-source AUC on the 130 human-validated reports, against the
+human consensus and against the panel.}
+\label{tab:humancheck}
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{human labels} & \multicolumn{3}{c}{panel labels} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Detector & fabr. & omis. & dist. & fabr. & omis. & dist. \\
+\midrule
+tfidf            & 0.592 & 0.895 & 0.755 & 0.560 & 0.799 & 0.727 \\
+tfidf +bal       & 0.592 & 0.891 & 0.760 & 0.595 & 0.799 & 0.727 \\
+ref only         & 0.694 & 0.626 & 0.424 & 0.639 & 0.670 & 0.516 \\
+tfidf +ref       & 0.694 & 0.878 & 0.785 & 0.668 & 0.826 & 0.745 \\
+tfidf +ref +bal  & 0.702 & 0.876 & 0.783 & 0.713 & 0.827 & 0.746 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Against the human labels, the full fix gains $0.110$ $[0.020, 0.193]$ AUC
+on fabrication over TF-IDF, paired over the same resamples, and changes omission by
+$-0.019$ $[-0.073, 0.020]$ and distortion by $0.029$ $[-0.009, 0.054]$. The reference-only detector is again weak on
+distortion. The binary label is not reported: the raters agree on only 7 reports
+without any hallucination, too few for a stable AUC. With nine human positives on
+scene fabrication, the per-type values for H1 are noisy; the axis averages pool
+H1 with H5 and H6.

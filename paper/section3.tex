@@ -36,10 +36,11 @@ binary any-hallucination score.
 The corpus we inherit \citep{adeniran2026beyond} is $19{,}361$ reports on 807 UCF-Crime videos
 \citep{sultani2018real} with UCA annotations \citep{yuan2024towards} as
 reference, written by Claude Opus 4.7, GPT-5.5 and Gemini 3.1 Pro (Claude, GPT
-and Gemini below) under eight prompting strategies. These are the commercial
-frontier systems of 2026, all still current on their providers' APIs at the
-time of writing, and so the models a forensic deployment would actually use;
-the question is whether a detector transfers across them. Two of its properties make the held-out-source question askable.
+and Gemini below) under eight prompting strategies. Each was its
+provider's flagship multimodal model when the corpus was generated, and the
+three come from different developers, so they differ in training and in
+writing style, which is what a held-out-writer test needs; all three remained
+available on their providers' APIs at the time of writing. Two of its properties make the held-out-source question askable.
 It is fully crossed up to seven failed API calls, so withholding a source LLM
 holds
 the input fixed by construction. And verbosity varies by a factor of three under an identical

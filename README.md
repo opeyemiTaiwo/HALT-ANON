@@ -108,6 +108,7 @@ script also runs locally (usage in its header). Inputs are in `data/` and
 | Training-only vocabulary, single-judge and longest-report checks (4.2, App. I) | `28_sensitivity_checks.py` | `acl_checks/` |
 | Mitigation: prevalence balancing and reference conditioning (4.4, Table 5, Figure 1) | `29_mitigation.py` | `mitigation/` |
 | FaithBench replication (4.4, App. N) | `30_faithbench.py` | `faithbench/` |
+| Mitigation against the human raters' labels (4.4, App. O) | `32_human_label_check.py` | `human_check/` |
 
 **Label reliability.** `label_reliability_tiers.csv` and Table 1 score the
 released labels (the two-judge conjunction every detector is trained on)
