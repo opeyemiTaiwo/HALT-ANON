@@ -448,8 +448,8 @@ omission $0.855$, distortion $0.797$ and binary $0.822$; under held-out source
 the drops are $-0.192$ $[-0.205, -0.178]$, $-0.059$ $[-0.086, -0.028]$ and
 $-0.051$ $[-0.074, -0.031]$, ratio $3.24$ $[2.21, 5.22]$, and binary AUC falls to
 $0.519$ $[0.499, 0.544]$; under the strict split the ratio is $2.38$
-$[2.03, 2.83]$ and binary $0.506$. The transductive fit slightly flatters binary
-detection under shift and changes nothing else.
+$[2.03, 2.83]$ and binary $0.506$. The two choices differ only slightly, in
+held-out binary AUC, and agree everywhere else.
 
 \paragraph{Within source.} Training and testing within one source LLM
 (video-disjoint, mean of three) gives fabrication $0.793$, omission $0.849$,
@@ -669,16 +669,18 @@ reference conditioning loses least on an unseen LLM.
 \section{The Mitigation Against Human Labels}
 \label{app:humancheck}
 
-Detectors are trained as in Section~\ref{sec:mitigation}, on panel labels with
-one source LLM held out, and each of the 130 human-validated reports is scored
-by the fold that held its own writer out. The scores are compared with the two
-human raters' consensus, on the reports where they agree (62 to 110 per type), and
-with the panel labels on the same reports. Axis AUC is the mean of the per-type
-AUCs; intervals are from 1{,}000 resamples of the videos.
+Detectors are trained as in Section~\ref{sec:mitigation}, on panel labels,
+with one source LLM held out and every video of the 130 human-validated
+reports removed from training; each of those reports is then scored by the
+fold that held its own writer out, so neither its writer nor its video was
+seen. The scores are compared with the two human raters' consensus, on the
+reports where they agree (62 to 110 per type), and with the panel labels on
+the same reports. Axis AUC is the mean of the per-type AUCs; intervals are
+from 1{,}000 resamples of the videos.
 
 \begin{table}[H]
-\caption{Held-out-source AUC on the 130 human-validated reports, against the
-human consensus and against the panel.}
+\caption{AUC on the 130 human-validated reports, with each report's writer and
+video unseen in training, against the human consensus and against the panel.}
 \label{tab:humancheck}
 \centering\small
 \begin{tabular}{lrrrrrr}
@@ -687,35 +689,37 @@ human consensus and against the panel.}
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}
 Detector & fabr. & omis. & dist. & fabr. & omis. & dist. \\
 \midrule
-tfidf            & 0.592 & 0.895 & 0.755 & 0.560 & 0.799 & 0.727 \\
-tfidf +bal       & 0.592 & 0.891 & 0.760 & 0.595 & 0.799 & 0.727 \\
-ref only         & 0.694 & 0.626 & 0.424 & 0.639 & 0.670 & 0.516 \\
-tfidf +ref       & 0.694 & 0.878 & 0.785 & 0.668 & 0.826 & 0.745 \\
-tfidf +ref +bal  & 0.702 & 0.876 & 0.783 & 0.713 & 0.827 & 0.746 \\
+tfidf            & 0.594 & 0.906 & 0.736 & 0.552 & 0.768 & 0.691 \\
+tfidf +bal       & 0.590 & 0.901 & 0.743 & 0.586 & 0.762 & 0.698 \\
+ref only         & 0.694 & 0.624 & 0.427 & 0.637 & 0.674 & 0.518 \\
+tfidf +ref       & 0.701 & 0.889 & 0.773 & 0.664 & 0.794 & 0.717 \\
+tfidf +ref +bal  & 0.706 & 0.887 & 0.780 & 0.709 & 0.795 & 0.720 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Against the human labels, the full fix gains $0.110$ $[0.020, 0.193]$ AUC
-on fabrication over TF-IDF, paired over the same resamples, and changes omission by
-$-0.019$ $[-0.073, 0.020]$ and distortion by $0.029$ $[-0.009, 0.054]$. The reference-only detector is again weak on
-distortion. The binary label is not reported: the raters agree on only 7 reports
-without any hallucination, too few for a stable AUC. With nine human positives on
-scene fabrication, the per-type values for H1 are noisy; the axis averages pool
-H1 with H5 and H6.
+Against the human labels, the full fix gains $0.112$ $[0.021, 0.197]$ AUC on
+fabrication over TF-IDF, paired over the same resamples, and changes omission by
+$-0.018$ $[-0.071, 0.021]$ and distortion by $0.044$ $[0.000, 0.080]$. With only the
+writer held out, and the videos shared with training, the fabrication gain is
+$0.110$ $[0.020, 0.193]$. The reference-only detector is again weak on distortion.
+The binary label is not reported: the raters agree on only 7 reports without
+any hallucination, too few for a stable AUC. With nine human positives on scene
+fabrication, the per-type values for H1 are noisy; the axis averages pool H1
+with H5 and H6.
 
-\section{The Mitigation on Unseen Videos}
+\section{The Mitigation With Shared Videos}
 \label{app:mitstrict}
 
-Table~\ref{tab:mitigation} holds out the writer but not the video: each test
-video also appears in training through the other two sources' reports. Here
-training uses only the held-in sources' training videos and testing only the
-held-out source's test videos, so neither the writer nor the video is seen;
-everything else is as in Section~\ref{sec:mitigation}.
+Table~\ref{tab:mitigation} holds out both the writer and its test videos.
+Here only the writer is held out, as in the leave-one-source-out analyses of
+Section~\ref{sec:shortcut}: each test video also appears in training through
+the other two sources' reports. Everything else is as in
+Section~\ref{sec:mitigation}.
 
 \begin{table}[H]
-\caption{Mitigation with both the writer and the test videos held out (mean
-of three folds). Columns as in Table~\ref{tab:mitigation}.}
+\caption{Mitigation with only the writer held out (mean of three folds).
+Columns as in Table~\ref{tab:mitigation}.}
 \label{tab:mitstrict}
 \centering\small
 \begin{tabular}{lrrrrrrl}
@@ -724,19 +728,17 @@ of three folds). Columns as in Table~\ref{tab:mitigation}.}
 \cmidrule(lr){2-4}
 Detector & std & held out & drop & omis. & dist. & ANY & ratio \\
 \midrule
-tfidf            & 0.876 & 0.668 & $-$0.209 & 0.785 & 0.710 & 0.506 & 2.38 [2.03, 2.83] \\
-tfidf +bal       & 0.840 & 0.674 & $-$0.167 & 0.785 & 0.710 & 0.530 & 2.05 [1.75, 2.43] \\
-ref only         & 0.769 & 0.668 & $-$0.101 & 0.581 & 0.595 & 0.710 & 1.92 [1.37, 2.70] \\
-tfidf +ref       & 0.880 & 0.756 & $-$0.124 & 0.806 & 0.714 & 0.689 & 1.44 [1.18, 1.78] \\
-tfidf +ref +bal  & 0.848 & 0.754 & $-$0.094 & 0.807 & 0.710 & 0.695 & 1.12 [0.92, 1.39] \\
+tfidf            & 0.876 & 0.684 & $-$0.192 & 0.795 & 0.746 & 0.519 & 3.24 [2.21, 5.22] \\
+tfidf +bal       & 0.840 & 0.688 & $-$0.153 & 0.796 & 0.742 & 0.539 & 2.63 [1.76, 4.44] \\
+ref only         & 0.769 & 0.678 & $-$0.092 & 0.590 & 0.583 & 0.703 & 1.76 [1.08, 2.73] \\
+tfidf +ref       & 0.880 & 0.786 & $-$0.094 & 0.817 & 0.753 & 0.675 & 1.94 [1.28, 3.28] \\
+tfidf +ref +bal  & 0.848 & 0.788 & $-$0.060 & 0.818 & 0.748 & 0.678 & 1.30 [0.81, 2.31] \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Every detector loses more than when videos are shared, and the full fix's
-fabrication loss rises from 0.060 to 0.094, so part of its advantage in
-Table~\ref{tab:mitigation} came from seeing the test videos through other
-writers. The ordering is unchanged: reference conditioning with balancing
-still loses least on fabrication, keeps the best held-out binary AUC among
-the detectors with lexical features, and its asymmetry ratio is the only one
-whose interval includes one.
+Every detector loses less than when the videos are also unseen, and the full
+fix's fabrication loss falls from 0.094 to 0.060, so part of its advantage here
+comes from seeing the test videos through other writers. The ordering is the
+same: reference conditioning with balancing loses least on fabrication, and its
+asymmetry ratio is the only one whose interval includes one.

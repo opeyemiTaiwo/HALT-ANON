@@ -14,7 +14,7 @@ rater's any-label). 95% intervals from 1,000 resamples of the videos.
 
     python3 32_human_label_check.py --labels ../../results/benchmark_labels.csv.gz \
         --rater-a ../../data/Rater-A-scores-807.xlsx --rater-b ../../data/Rater-B-scores-807.xlsx \
-        --out human_check
+        --out human_check            # add --strict to hold out the videos too
 """
 import argparse, re
 from pathlib import Path
@@ -40,6 +40,7 @@ tok = lambda s: {w for w in re.findall(r"[a-z]+", str(s).lower()) if w not in ST
 ap = argparse.ArgumentParser()
 for x in ("labels", "rater-a", "rater-b", "out"): ap.add_argument("--" + x, required=True)
 ap.add_argument("--n-boot", type=int, default=1000)
+ap.add_argument("--strict", action="store_true", help="also drop every video of the 130 human-validated reports from training, so neither the writer nor the video is seen")
 a = ap.parse_args(); OUT = Path(a.out); OUT.mkdir(parents=True, exist_ok=True)
 
 df = pd.read_csv(a.labels); df["model_output"] = df.model_output.fillna(""); df["ground_truth"] = df.ground_truth.fillna("")
@@ -68,7 +69,7 @@ def balanced_weights(y, src):
 
 P = {d: {t: np.full(len(idx), np.nan) for t in T} for d in DET}
 for s in tqdm(SRC, desc="held-out source"):
-    tr = md != s
+    tr = (md != s) & (~df.video.isin(idx.video).to_numpy() if a.strict else True)
     rows = idx[idx.model == s]; te = rows["index"].to_numpy(); pos = rows.index.to_numpy()
     v = TfidfVectorizer(**VEC).fit(df.model_output[tr])
     Xa, Xb = v.transform(df.model_output[tr]), v.transform(df.model_output.iloc[te])

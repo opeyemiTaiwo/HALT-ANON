@@ -108,7 +108,8 @@ script also runs locally (usage in its header). Inputs are in `data/` and
 | Training-only vocabulary, single-judge and longest-report checks (4.2, App. I) | `28_sensitivity_checks.py` | `acl_checks/` |
 | Mitigation: prevalence balancing and reference conditioning (4.4, Table 5, Figure 1) | `29_mitigation.py` | `mitigation/` |
 | FaithBench replication (4.4, App. N) | `30_faithbench.py` | `faithbench/` |
-| Mitigation against the human raters' labels (4.4, App. O) | `32_human_label_check.py` | `human_check/` |
+| Mitigation against the human raters' labels, writer and videos unseen (4.4, App. O) | `32_human_label_check.py --strict` | `human_check_strict/` |
+| Mitigation against the human raters' labels with shared videos (App. O) | `32_human_label_check.py` | `human_check/` |
 | Mitigation with unseen videos as well as an unseen writer (4.4, App. P) | `29_mitigation.py --strict` | `mitigation_strict/` |
 
 **Label reliability.** `label_reliability_tiers.csv` and Table 1 score the

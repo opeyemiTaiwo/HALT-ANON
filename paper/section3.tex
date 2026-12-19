@@ -93,10 +93,12 @@ of the 807 videos, each video carrying all of its reports, with one draw shared
 by every condition so that differences between conditions are paired. They
 are conditional on the three source LLMs: with three sources, resampling
 sources is not informative, so we report variation across sources fold by fold
-instead. In the main tables the TF-IDF vocabulary is fitted on all report
-text without labels, a transductive choice; fitting it on training text only
-leaves every result unchanged in direction and lowers held-out binary AUC
-further (Section~\ref{sec:shortcut}, Appendix~\ref{app:robust}).
+instead. In Tables~\ref{tab:families} and~\ref{tab:baserate} the TF-IDF
+vocabulary is fitted on all report text without labels, a standard transductive
+choice; the mitigation experiments of Section~\ref{sec:mitigation} fit it on
+training text, which is why their TF-IDF baseline reaches $0.519$ held-out
+binary AUC against $0.566$ in Table~\ref{tab:families}. Either choice gives
+the same conclusions (Appendix~\ref{app:robust}).
 
 We do not propose a new detector. The detectors below are reference
 instruments for testing whether apparent detection depends on source identity,
