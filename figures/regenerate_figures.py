@@ -2,7 +2,8 @@ import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt, numpy as np, pandas as pd
 from matplotlib.patches import Rectangle
 plt.rcParams.update({'font.size':7.5,'savefig.bbox':'tight'})
-R='/home/claude/icl/iclr_benchmark'
+import os
+R=os.environ.get('HALT_RESULTS', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results'))
 H=['H1','H2','H3','H4','H5','H6']
 AX={'fabrication':['H1','H5','H6'],'omission':['H3'],'distortion':['H2','H4']}
 

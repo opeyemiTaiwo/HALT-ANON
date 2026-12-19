@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Step 22 - intervals for the fine-tuned encoders (AiSX Q2, 4ntN W1). CPU.
+Step 22 - intervals for the fine-tuned encoders. CPU.
 
 Reads the per-report predictions written by 18_encoder_preds.py and computes,
 for every encoder and seed, the same quantities as 14_rebuttal_core.py for

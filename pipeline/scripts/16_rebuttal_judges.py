@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Step 16 - analyses that need the per-judge verdicts (AiSX W1/Q1).
+Step 16 - analyses that need the per-judge verdicts.
 
   A1  Within-judge transfer. Each judge scores exactly two source LLMs. For
       judge J and sources A -> B: train TF-IDF on J's labels for A (training

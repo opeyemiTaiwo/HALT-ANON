@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Step 18 - fine-tuned encoder detector with saved per-report predictions and
-strict splits, for the ICLR 2027 author response (AiSX Q2, 4ntN W1).
+strict splits, for the robustness checks.
 
 Identical training to 06_encoder_detector.py. Differences:
   * adds strict conditions (source- AND video-disjoint): train on the other two

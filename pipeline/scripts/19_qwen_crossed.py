@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Step 19 - a fixed external judge on a crossed sample (AiSX W1/Q1). GPU.
+Step 19 - a fixed external judge on a crossed sample. GPU.
 
 Every report in the sample is labelled by the SAME model, Qwen3.8-27B, which
 is outside the three families that wrote and judged the corpus. The sample is

@@ -23,7 +23,7 @@ the analyses in Section 4.
 ## Layout
 
 ```
-paper/             LaTeX source, ICLR 2027 style files, compiled PDF (revised version)
+paper/             LaTeX source and ACL style files
 pipeline/          the analysis, runnable locally or in Colab
 data/              per-judge verdicts and the two human raters' labels (inputs)
 results/           every output the paper's numbers come from

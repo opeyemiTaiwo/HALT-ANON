@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 """
-Step 14 - core analyses for the ICLR 2027 author response.
+Step 14 - core analyses for the robustness checks.
 
 Runs on CPU from the released benchmark table alone (report text, aggregated
 labels, splits). No per-judge verdicts, human labels or GPU needed.
 
 Answers:
-  A9   truncation rate overall and per source; LOSO on untruncated reports (4ntN Q1)
-  A10  within-source AUC (4ntN Q2)
-  A4   macro with H1 excluded vs H1/H5/H6 excluded (AiSX Q1)
+  A9   truncation rate overall and per source; LOSO on untruncated reports
+  A10  within-source AUC
+  A4   macro with H1 excluded vs H1/H5/H6 excluded
   A5   strict (source- and video-disjoint) LOSO per fold, type, n, prevalence;
        paired bootstrap clustered by video for the fabrication-minus-other gap,
        the per-fold ratio and the base-rate fraction; five video re-partitions
-       of the standard split (AiSX Q2/Q3, 4ntN W1)
+       of the standard split
   A6   does a fold's drop track how far the held-out source's base rate is from
-       the training sources' (4ntN W1)
-  A12  PR-AUC, Brier, ECE (AiSX Q5)
+       the training sources'
+  A12  PR-AUC, Brier, ECE
   extra  TF-IDF vocabulary fitted on training text only, as a leakage check
 
 TF-IDF and logistic-regression settings are identical to 01_baselines.py and

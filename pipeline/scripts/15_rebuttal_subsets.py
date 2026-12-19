@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Step 15 - paired, video-clustered bootstrap intervals for the subset
-comparisons in step 14: untruncated reports (4ntN Q1), within-source
-(4ntN Q2), and the train-only-vocabulary check. Reads predictions.npz
+comparisons in step 14: untruncated reports, within-source
+, and the train-only-vocabulary check. Reads predictions.npz
 written by 14_rebuttal_core.py; refits nothing.
 
     python3 15_rebuttal_subsets.py --labels ../../results/benchmark_labels.csv.gz \

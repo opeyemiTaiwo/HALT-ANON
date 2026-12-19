@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Step 20 - does the source shortcut appear outside our corpus? (zzjs W2, AiSX W1)
+Step 20 - does the source shortcut appear outside our corpus?
 
 RAGTruth (Niu et al., ACL 2024): 2,965 prompts (QA, data-to-text, news
 summarisation), each answered by the same six LLMs, every response labelled by

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Step 17 - length association, panel vs human labels (AiSX Q4).
+Step 17 - length association, panel vs human labels.
 
 On the 130-report human-validated subset:
   (a) reproduce Table 4 (panel AUC on all 130, human AUC on rater-agreed rows);

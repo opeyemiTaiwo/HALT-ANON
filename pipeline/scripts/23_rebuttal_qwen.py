@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Step 23 - analyse the fixed external judge (AiSX W1/Q1). CPU.
+Step 23 - analyse the fixed external judge. CPU.
 
 Input: qwen_crossed_raw.csv from 19_qwen_crossed.py. Every report in its
 crossed sample (one strategy per video, all three source LLMs) was labelled by

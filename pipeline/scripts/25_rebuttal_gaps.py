@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """
-Step 25 - three remaining reviewer checks (AiSX Q3, Q4 and W1).
+Step 25 - three further robustness checks.
 
-  (1) Base-rate fraction across partitions and aggregation levels (AiSX Q3).
+  (1) Base-rate fraction across partitions and aggregation levels.
       For the standard split and the five further video-disjoint re-partitions
       produced by step 14, the text-blind base rate is refitted on each
       partition's training rows and compared with that partition's TF-IDF
       AUC. Reported per type and per axis (fabrication = mean of H1, H5, H6
       AUCs; omission = H3; distortion = mean of H2, H4), with a video bootstrap
       on the standard split.
-  (2) Length association with video fixed effects (AiSX Q4). Log length is
+  (2) Length association with video fixed effects. Log length is
       residualised on source, prompting strategy, truncation AND video, so
       only within-video variation remains; panel and human AUC are compared
       on the same rater-agreed rows, paired bootstrap over videos.
-  (3) Panel agreement with each individual rater on all 130 reports (AiSX W1),
+  (3) Panel agreement with each individual rater on all 130 reports,
       not only on rows where the two raters agree, with video bootstrap.
 
     python3 25_rebuttal_gaps.py --pred ./rebuttal_out/predictions.npz \
