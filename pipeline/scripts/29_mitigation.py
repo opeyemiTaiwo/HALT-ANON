@@ -19,6 +19,7 @@ the drop, the fabrication asymmetry ratio, binary AUC; video-clustered 95%
 intervals (1,000 resamples, one shared draw) for the drops and the ratio.
 
     python3 29_mitigation.py --labels ../../results/benchmark_labels.csv.gz --out rebuttal/mitigation
+    python3 29_mitigation.py --labels ../../results/benchmark_labels.csv.gz --out rebuttal/mitigation_strict --strict
 """
 import argparse, re, sys
 from pathlib import Path
@@ -42,12 +43,14 @@ VEC = dict(max_features=20000, ngram_range=(1, 2), min_df=5, sublinear_tf=True, 
 ap = argparse.ArgumentParser()
 ap.add_argument("--labels", required=True); ap.add_argument("--out", required=True)
 ap.add_argument("--n-boot", type=int, default=1000)
+ap.add_argument("--strict", action="store_true", help="also hold out the test videos: train on the held-in sources' training videos, test on the held-out source's test videos")
 a = ap.parse_args(); OUT = Path(a.out); OUT.mkdir(parents=True, exist_ok=True)
 
 df = pd.read_csv(a.labels); df["model_output"] = df.model_output.fillna(""); df["ground_truth"] = df.ground_truth.fillna("")
 md, vid = df.model.to_numpy(), df.video.to_numpy()
 tr_s, te_s = (df.split_random == "train").to_numpy(), (df.split_random == "test").to_numpy()
-conds = {"standard": (tr_s, te_s)} | {f"loso_{s}": (md != s, md == s) for s in SRC}
+conds = {"standard": (tr_s, te_s)} | ({f"loso_{s}": ((md != s) & tr_s, (md == s) & te_s) for s in SRC} if a.strict
+                                   else {f"loso_{s}": (md != s, md == s) for s in SRC})
 
 # reference-comparison features (as step 02), plus a TF-IDF cosine fitted on training text per condition below
 rt, gt = [tok(x) for x in df.model_output], [tok(x) for x in df.ground_truth]

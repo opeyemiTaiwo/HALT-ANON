@@ -142,7 +142,8 @@ Closest in aim, CHORD \citep{deng2026chord} meta-learns over several source
 LLMs' hidden states and tests leave-one-family-out, and Grounding Probes
 \citep{rathmayr2026grounding} read a separate observer model, losing at most
 about $0.02$ AUROC when a RAGTruth generator is withheld. Both treat transfer
-as a property of a detector to improve. We instead measure what in-distribution
+as a property of a detector to improve, and CHORD needs the writing models'
+hidden states, which the commercial APIs used here do not expose. We instead measure what in-distribution
 scores contain, separate a change of writer from a change of labeller, and
 show that a simple, transparent fix closes most of the gap. RAGTruth
 \citep{niu2024ragtruth}, where six generators answer identical prompts under
@@ -200,9 +201,9 @@ down to $0.17$ for scene fabrication, which we exclude from the headline macro.
 This consensus $\kappa$ uses only the reports where the two raters agree (62
 to 110 of 130), which tend to be the clear cases, so it is an upper bound. The
 raters agree only modestly with each other on fabrication (macro
-$\kappa = 0.28$, near zero on H1), and the disagreement has a direction:
-references are summary-level, so a detail missing from the summary can be
-scored as fabrication. Absolute fabrication rates are therefore upper bounds.
+$\kappa = 0.28$, near zero on H1); their disagreements concentrate on fine
+scene details, such as a background object, that a report adds beyond what the
+expert annotation records.
 The labels also depend on the aggregation rule: the released conjunctive rule
 gives $91.1\%$ of reports at least one hallucination, and a disjunctive rule on
 the same verdicts gives $98.5\%$. Judges saw at most $3{,}000$ characters of
@@ -455,7 +456,9 @@ tfidf +ref +bal  & 0.848 & 0.788 & $-$0.060 & 0.818 & 0.748 & 0.678 & 1.30 [0.81
 \end{table}
 
 Balancing alone removes about a fifth of the fabrication loss, $0.192$ to
-$0.153$, so the base rate is only part of the shortcut; the rest is style.
+$0.153$, so the base rate is only part of the shortcut; the rest comes from other
+writer-specific signals in the text, which a classifier recovers perfectly,
+and from the judge-pair effect of Section~\ref{sec:labeldesign}.
 Reference conditioning removes about half: the reference-only detector loses
 $0.092$, and its binary AUC does not fall at all under shift ($0.684$ standard,
 $0.703$ held out), because overlap with the reference means the same thing
@@ -466,7 +469,10 @@ features keeps both strengths, and adding balancing gives the smallest loss:
 fabrication drops by $0.060$, the ratio's interval includes one, and held-out
 AUC is higher than TF-IDF's on every axis (fabrication $0.788$ against
 $0.684$, omission $0.818$ against $0.795$, binary $0.678$ against $0.519$), at
-a cost of $0.028$ on the standard split. On FaithBench \citep{bao2025faithbench}, where ten LLMs summarise
+a cost of $0.028$ on the standard split. When the test videos are held out as well as the writer, the
+fix still more than halves the fabrication loss, from $0.209$ to $0.094$, its
+ratio interval again includes one ($[0.92, 1.39]$), and binary AUC on the unseen
+writer rises from $0.506$ to $0.695$ (Appendix~\ref{app:mitstrict}). On FaithBench \citep{bao2025faithbench}, where ten LLMs summarise
 the same 80 documents under expert labels and detectors are near chance even
 in distribution (TF-IDF $0.603$), every detector still loses on an unseen LLM
 with unseen documents, and reference conditioning cuts that loss from $0.028$
@@ -506,10 +512,7 @@ survives both a fixed judge and human labels.
 
 \textbf{One video corpus.} RAGTruth shows the shortcut in human-labelled text
 from another domain, with a smaller asymmetry, but it is not a second video
-corpus. The human labels cover 130 reports, judged against the expert
-reference annotations; because those references are summary-level, a true
-detail they omit can be scored as fabrication, so fabrication rates are upper
-bounds.
+corpus.
 
 \textbf{Detectors studied.} We test text-only and reference-conditioned
 detectors, not detectors that read a generator's internal states, so the size

@@ -585,7 +585,7 @@ a man with a gun threatening another at a shop counter, people lying down, and
 a man in a gray shirt kicking two others. The three reports differ
 in kind. Claude's runs to 4{,}274 characters of structured timeline, opening
 with granular scene details (a camera channel label, a plaid blanket on the
-wall) that the summary-level reference does not mention; both of its judges
+wall) that the reference annotation does not mention; both of its judges
 mark scene and entity fabrication. GPT's runs to 934 characters and
 declines to classify, stating that no incident details were provided; both of
 its judges mark the crime as missed. Gemini's runs to 5{,}091 characters and,
@@ -703,3 +703,40 @@ distortion. The binary label is not reported: the raters agree on only 7 reports
 without any hallucination, too few for a stable AUC. With nine human positives on
 scene fabrication, the per-type values for H1 are noisy; the axis averages pool
 H1 with H5 and H6.
+
+\section{The Mitigation on Unseen Videos}
+\label{app:mitstrict}
+
+Table~\ref{tab:mitigation} holds out the writer but not the video: each test
+video also appears in training through the other two sources' reports. Here
+training uses only the held-in sources' training videos and testing only the
+held-out source's test videos, so neither the writer nor the video is seen;
+everything else is as in Section~\ref{sec:mitigation}.
+
+\begin{table}[H]
+\caption{Mitigation with both the writer and the test videos held out (mean
+of three folds). Columns as in Table~\ref{tab:mitigation}.}
+\label{tab:mitstrict}
+\centering\small
+\begin{tabular}{lrrrrrrl}
+\toprule
+ & \multicolumn{3}{c}{fabrication} & & & & \\
+\cmidrule(lr){2-4}
+Detector & std & held out & drop & omis. & dist. & ANY & ratio \\
+\midrule
+tfidf            & 0.876 & 0.668 & $-$0.209 & 0.785 & 0.710 & 0.506 & 2.38 [2.03, 2.83] \\
+tfidf +bal       & 0.840 & 0.674 & $-$0.167 & 0.785 & 0.710 & 0.530 & 2.05 [1.75, 2.43] \\
+ref only         & 0.769 & 0.668 & $-$0.101 & 0.581 & 0.595 & 0.710 & 1.92 [1.37, 2.70] \\
+tfidf +ref       & 0.880 & 0.756 & $-$0.124 & 0.806 & 0.714 & 0.689 & 1.44 [1.18, 1.78] \\
+tfidf +ref +bal  & 0.848 & 0.754 & $-$0.094 & 0.807 & 0.710 & 0.695 & 1.12 [0.92, 1.39] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every detector loses more than when videos are shared, and the full fix's
+fabrication loss rises from 0.060 to 0.094, so part of its advantage in
+Table~\ref{tab:mitigation} came from seeing the test videos through other
+writers. The ordering is unchanged: reference conditioning with balancing
+still loses least on fabrication, keeps the best held-out binary AUC among
+the detectors with lexical features, and its asymmetry ratio is the only one
+whose interval includes one.
