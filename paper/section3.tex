@@ -1,137 +1,52 @@
-% =====================================================================
-% Section 3: Methodology. Three subsections.
-% Before submitting: replace ANONYMOUS-URL-HERE in the release paragraph.
-% =====================================================================
-
 \section{Methodology}
 \label{sec:method}
 
-\subsection{Task and corpus}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_method}
+\caption{Overview of the \textsc{halt} methodology. Three LLMs (Claude, GPT and Gemini) describe 807 UCF-Crime videos under eight prompting strategies, and each report is labelled for six error types by a panel of two LLM judges that never includes the report's own generator. Four detector families are trained or prompted on these labels: all four answer RQ1, the generator-only baseline and logistic regression also answer RQ2, and logistic regression answers RQ3. The analyses are validated against human consensus labels and on RAGTruth and FaithBench.}
+\label{fig:method}
+\end{figure*}
+
+Figure~\ref{fig:method} summarizes the pipeline.
+\subsection{Dataset and task}
 \label{sec:task}
 \label{sec:corpus}
 
-An instance is a triple $(v, m, \tau)$: a surveillance video $v$, a source LLM
-$m$, and a prompting strategy $\tau$. The source LLM produces a free-form
-forensic report $r$ describing what occurs in $v$, and each report carries an
-expert reference annotation $g_v$ written independently of any model. The task
-is to predict, from $r$ and optionally $g_v$, six binary labels: H1 scene
-fabrication, H5 entity fabrication and H6 phantom actors, which invent content
-absent from the footage; H3 crime missed, which drops the criminal act; and H2
-crime misclassification and H4 severity minimization, which misstate its nature
-or gravity. We group the six types by what they do to the evidence, which
-gives three axes. \emph{Fabrication} (H1, H5, H6) adds content absent from
-the footage; \emph{omission} (H3) fails to report the criminal act; and
-\emph{distortion} (H2, H4) misstates the nature or severity of an act that is
-reported. The grouping follows the forensic use: an invented detail, a missed
-crime and a misstated act are different evidentiary failures, with different
-consequences for an investigator. Each type also matches an established
-category. H5 is object hallucination as measured by CHAIR
-\citep{rohrbach2018object} and POPE \citep{li2023evaluating}; H1 and H6 are
-extrinsic and H2 and H4 intrinsic hallucinations in the sense of VideoHallucer
-\citep{wang2024videohallucer}; and H3 is the omission that ARGUS evaluates
-separately \citep{rawal2025argus}. We report per-type AUC, a macro over the six,
-a macro restricted to the reliable types (Section~\ref{sec:labels}), and a
-binary any-hallucination score.
+Each instance $(v,m,\tau)$ consists of a video $v$, generator $m$ (the LLM that wrote the report), and prompting strategy $\tau$. The generated report $r$ and, when available, expert ground-truth annotation $g_v$ are used to predict six binary error labels. We group the taxonomy of \citet{adeniran2026beyond} by effect on the evidence: \textbf{fabrication} (H1 scene fabrication, H5 entity fabrication, H6 phantom actors) adds content not supported by the video; \textbf{omission} (H3 crime missed) omits the event; \textbf{distortion} (H2 crime misclassification, H4 severity minimization) misrepresents its nature or severity. These correspond to object hallucination \citep{rohrbach2018object,li2023evaluating}, extrinsic/intrinsic hallucination \citep{wang2024videohallucer}, and omission \citep{rawal2025argus}.
 
-The corpus we inherit \citep{adeniran2026beyond} is $19{,}361$ reports on 807 UCF-Crime videos
-\citep{sultani2018real} with UCA annotations \citep{yuan2024towards} as
-reference, written by Claude Opus 4.7, GPT-5.5 and Gemini 3.1 Pro (Claude, GPT
-and Gemini below) under eight prompting strategies. Each was its
-provider's flagship multimodal model when the corpus was generated, and the
-three come from different developers, so they differ in training and in
-writing style, which is what a held-out-writer test needs; all three remained
-available on their providers' APIs at the time of writing. Two of its properties make the held-out-source question askable.
-It is fully crossed up to seven failed API calls, so withholding a source LLM
-holds
-the input fixed by construction. And verbosity varies by a factor of three under an identical
-task, 580 mean words per report for GPT against $1{,}802$ for Gemini, the
-regularity Section~\ref{sec:results} shows detectors exploiting.
+The corpus of \citet{adeniran2026beyond} contains 19{,}361 reports on 807 UCF-Crime videos \citep{sultani2018real} with UCA ground-truth annotations \citep{yuan2024towards}. Claude Opus 4.7, GPT-5.5 and Gemini 3.1 Pro generated reports for each video under eight prompting strategies: four single-turn (zero-shot, chain-of-thought, meta-prompting and self-consistency) and four multi-turn (sequential, ReAct, least-to-most and iterative refinement), giving 24 generator--strategy combinations (seven calls failed). Each was its provider's flagship multimodal model when the corpus was generated, and the three come from different developers. The crossed design controls the input when comparing generators.
 
-
-
-
-\subsection{Labels and their reliability}
+\subsection{Annotation and reliability}
 \label{sec:labels}
 \label{sec:protocol}
 \label{sec:reliability}
 
-The inherited labels come from a panel of the same three models acting as
-judges \citep{zheng2023judging}, each report scored by the two that did not
-write it, so self-preference bias \citep{panickssery2024llm} is structurally
-excluded \citep{adeniran2026beyond}. Three properties of that design matter
-here. It yields two verdicts per report under a conjunctive rule, so
-alternative rules can be applied post hoc
-(Section~\ref{sec:corpusstats}). Judge inputs cap the reference at $1{,}500$
-and the report at $3{,}000$ characters, which
-Section~\ref{sec:lengthbias} shows shapes the labels. And no model judging its
-own output means each source LLM is scored by a distinct judge pair, the
-confound of Section~\ref{sec:confound}.
+Each report is judged independently by the two generators that did not write it \citep{zheng2023judging,panickssery2024llm,adeniran2026beyond}. A released label is positive when both judges agree it is present; this conjunctive rule labels 91.1\% of reports positive for ANY, against 98.5\% if either judge suffices. Judges see the ground-truth annotation and the report capped at 1{,}500 and 3{,}000 characters. Because generators differ in length, 65.3\% of reports exceed the report cap: 29.4\% for GPT, 76.3\% for Gemini and 90.4\% for Claude. On the human-labelled subset, where raters read the full report, \citet{adeniran2026beyond} found that truncation did not predict human--panel disagreement. Different generator-specific judge pairs introduce a structural confound. We investigate it by relabelling 2{,}419 crossed reports with one external judge, Qwen3.8-27B, which reads the reports in full (Section~\ref{sec:labeldesign}; Appendix~\ref{app:fixedjudge}).
 
-An inherited subset of 130 reports carries independent labels from two human
-annotators, members of the research group rather than forensic practitioners,
-who judged each report against the expert video annotation, with the panel's
-labels hidden. From the rater-rater and
-panel-consensus agreements we assign each type a reliability tier and exclude
-the low tier from the headline macro; the tiering is ours, and
-Section~\ref{sec:corpusstats} reports it.
+Two research-group annotators independently labelled 130 reports against each video's UCA ground-truth annotation, with panel labels hidden. We report Cohen's $\kappa$, including panel agreement on the human-agreed subset, and tiers (high $\geq0.65$, medium $\geq0.40$, low otherwise). Human-agreement sensitivity is also reported.
 
-\subsection{Evaluation setup}
+\subsection{Evaluation protocols}
 \label{sec:splits}
 \label{sec:baselines}
 \label{sec:release}
 
+\textbf{Standard:} 563/117/127 training/validation/test videos; generators are shared but videos are disjoint. \textbf{Unseen generator:} train on two generators' training videos and test on the third generator's test videos, so both the generator and the test videos are unseen. \textbf{Held-out strategy:} train on single-turn prompts, test on multi-turn prompts, with video disjointness (Appendix~\ref{app:strategy}).
 
-Each video contributes 24 reports, so a split over reports would let a detector
-memorise the video rather than learn the phenomenon.
-The standard and held-out-strategy (Appendix~\ref{app:strategy}) splits are therefore video-disjoint. The
-held-out-source split is not, since every video is described by every source
-LLM; Section~\ref{sec:inversion} reports a disjointness-enforced variant under
-which the effect is larger, so the main tables are conservative.
+\textbf{Fixed-test scoring.} An AUC computed over the reports of all generators together, which we call the \emph{mixed} AUC, rewards a detector for ranking the reports of a high-prevalence generator above those of a low-prevalence one. An AUC computed within one generator cannot. Comparing a mixed AUC on the standard split with a within-generator AUC on an unseen generator therefore confounds transfer with test composition. We instead score two models on the same reports. For each generator, its test-video reports are scored by the \emph{seen} model, trained on the training videos of all three generators, and by the \emph{unseen} model, trained on those of the other two. Each AUC is computed within the generator, and we average over the three generators. The \emph{loss} is seen minus unseen AUC. The \emph{mixing inflation} is the seen model's mixed AUC minus its within-generator AUC. Appendix~\ref{app:fixedtest} gives both comparisons for every detector.
 
-All intervals are 95\% percentile intervals from 1{,}000 bootstrap resamples
-of the 807 videos, each video carrying all of its reports, with one draw shared
-by every condition so that differences between conditions are paired. They
-are conditional on the three source LLMs: with three sources, resampling
-sources is not informative, so we report variation across sources fold by fold
-instead. In Tables~\ref{tab:families} and~\ref{tab:baserate} the TF-IDF
-vocabulary is fitted on all report text without labels, a standard transductive
-choice; the mitigation experiments of Section~\ref{sec:mitigation} fit it on
-training text, which is why their TF-IDF baseline reaches $0.519$ held-out
-binary AUC against $0.566$ in Table~\ref{tab:families}. Either choice gives
-the same conclusions (Appendix~\ref{app:robust}).
+\subsection{Detectors and mitigation}
 
-We do not propose a new detector. The detectors below are reference
-instruments for testing whether apparent detection depends on source identity,
-chosen to run from fully interpretable to high-capacity. The first family is
-linear: five logistic regressions with balanced class weights, differing only in
-features, so that what carries the signal can be read from the features; the
-base-rate control of Section~\ref{sec:shortcut} is its limiting case, a single
-feature.
-Hand-built features describing how a report is written, rather than what it
-claims, make up \textbf{surface}: verbosity, sentence statistics, hedging
-density, numeric detail density, type-token ratio, truncation length, and
-source and strategy identity indicators. \textbf{surface-noid} is the same set
-without the identity indicators;
-\textbf{tfidf} uses word 1--2 gram TF-IDF; \textbf{embed} uses sentence
-embeddings; and \textbf{grounded} uses report-versus-reference features only,
-namely the rate of report tokens absent from the reference, the rate of
-reference tokens absent from the report, Jaccard overlap, reference coverage,
-length ratio and TF-IDF cosine. Identity features are dropped automatically on
-any split where they are constant in training and unseen at test.
+We evaluate existing detector families as diagnostic instruments. A generator-only baseline returns the training prevalence of each error type for the known generator; it never reads report content. A strategy-only baseline does the same for the prompting strategy. Five logistic regression variants use balanced class weights: \textbf{surface} (length, sentence statistics, hedging, numeric detail, lexical diversity, truncation and identity indicators); \textbf{surface-noid} (without identity indicators); \textbf{TF-IDF} (word unigrams/bigrams); \textbf{embed} (sentence embeddings); and \textbf{grounded} (lexical overlap between report and ground-truth annotation, coverage, length ratio, unmatched tokens and TF-IDF cosine). Identity indicators are removed where constant in training and unseen at test.
 
-The second family is fine-tuned encoders. We train one encoder per split, with
-six per-type classification heads and one binary head. Each encoder reads the
-report and its reference as a sentence pair and uses the same positive-class
-weights as the linear detectors. Context length is chosen rather than defaulted: the judge
-saw about 1{,}125 tokens, so a detector at 512 sees less than the judge did. We
-report \textbf{DeBERTa-v3-base} at its 512-token limit, \textbf{ModernBERT-base}
-at 1{,}280, matching the judge's view, and ModernBERT at 2{,}048, exceeding
-it. Training settings, seeds and model versions are in
-Appendix~\ref{app:repro}; DeBERTa is run with three seeds.
+Fine-tuned DeBERTa-v3-base (512 tokens) and ModernBERT-base (1,280/2,048 tokens) receive report and ground-truth annotation pairs, with six per-type heads and one binary head. DeBERTa uses three seeds. Zero-shot Qwen3.8-27B applies the annotation rubric without corpus-label training. Configurations are in Appendix~\ref{app:repro}.
 
-The corpus, per-judge verdicts, aggregated labels and rubrics were released
-with the prior study. \textsc{halt} adds, and releases: the reliability tiers
-with supporting $n$, the four splits, reference implementations of every
-detector, and a datasheet \citep{gebru2021datasheets}. The artifact is
-available at \url{https://anonymous.4open.science/r/HALT-ANON-7FF2/}.
-Every analysis script is in the same artifact.
+\textbf{Reference conditioning} combines TF-IDF with the grounded features, which compare each report with its ground-truth annotation (the reference). \textbf{Prevalence balancing} weights positive and negative examples from generator $s$ by $0.5/p_s$ and $0.5/(1-p_s)$ respectively, where $p_s$ is training-label prevalence, equalizing their total weight within generator. Mitigation uses the same logistic regression family with training-only vocabularies.
+
+\subsection{Metrics and uncertainty}
+
+We report area under the receiver operating characteristic curve (AUC; chance $0.5$), per-type and category means, and binary ANY. The \emph{ratio} divides the fabrication loss by the larger of the omission and distortion losses; a ratio above 1 means fabrication degrades most. Paired 95\% percentile intervals use 1,000 video-level bootstrap resamples, clustering reports by video. Intervals are conditional on the three generators; per-generator results describe variability.
+
+Table~\ref{tab:baserate} uses unlabeled report text from all splits for vocabulary fitting (transductive); the fixed-test results fit the vocabulary on training text only. Human validation excludes all 130 evaluation reports' videos and each target generator from training. RAGTruth and FaithBench procedures are in Appendices~\ref{app:ragtruth} and~\ref{app:faithbench}.
+
+\textsc{halt} releases splits, reliability tiers, detector implementations and analyses, with a datasheet \citep{gebru2021datasheets}: \url{https://anonymous.4open.science/r/HALT-ANON-7FF2/}.

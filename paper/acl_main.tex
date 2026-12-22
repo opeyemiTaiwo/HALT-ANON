@@ -5,183 +5,55 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{microtype}
-\usepackage{inconsolata}
+\IfFileExists{inconsolata.sty}{\usepackage{inconsolata}}{}
 \usepackage{amsmath,amssymb,booktabs,graphicx,multirow}
 \usepackage{float}
+\usepackage{placeins}
 
-\title{Learning Factuality or Recognizing the Generator?\\ A Controlled Evaluation of Hallucination Detectors}
+\title{Recognizing the Generator, Not the Hallucination:\\ Evaluating Detectors on Forensic Video Reports from Multiple LLMs}
 
 \author{Anonymous ACL submission}
 
 \begin{document}
 \maketitle
 \begin{abstract}
-Hallucination detectors are usually trained and tested on text from the same
-language models. We ask whether they learn to recognise hallucination or to
-recognise which model wrote the text. The flagship multimodal LLMs of three
-commercial providers each describe the same 807 surveillance videos under eight prompting
-strategies, giving 19{,}361 forensic reports, and a cross-model panel labels
-each for six hallucination types grouped as fabrication, omission and
-distortion. We find two problems and one fix. First, detector scores partly
-reflect the generator. A control that never reads the report, and returns only its writing
-model's training-set hallucination rate, reaches $45$ to $73\%$ of a trained
-detector's above-chance AUC on fabrication but $13\%$ on omission, and
-withholding one model from training drops a lexical detector's binary AUC from
-$0.82$ to $0.57$. Second, the labels carry the annotation design. Because no
-model judges its own output, each model is scored by a different judge pair;
-holding the judge fixed shrinks the fabrication asymmetry from about threefold
-to $1.25$-fold, while the shortcut itself survives a fixed judge and recurs on
-RAGTruth, a human-labelled text corpus. Third, conditioning the detector on the
-expert reference raises fabrication AUC on an unseen writer and unseen videos
-from $0.67$ to $0.76$, and balancing hallucination rates across sources removes
-the remaining in-distribution inflation, narrowing the gap from $0.21$ to $0.09$
-AUC without loss on omission or distortion. We release the splits, labels and code.
+Hallucination detectors are used to flag unsupported content in text written by large language models (LLMs). However, they are usually evaluated on text mixed from several LLMs that hallucinate at different rates. Consequently, a detector can score well by recognizing which LLM wrote the text instead of assessing factuality, and existing evaluations do not separate the two. We examine this on 19{,}361 reports of 807 surveillance videos, written by three LLMs under eight prompting strategies, and on the public RAGTruth corpus. We compare each detector with a baseline that never reads the report, and we score detectors that did and did not see an LLM during training on the same reports. Knowing only which LLM wrote a report, without reading it, yields 45 to 73\% of a word-based detector's improvement over random guessing on fabrication. Moreover, mixing LLMs at test time inflates fabrication AUC by about 0.08 in both corpora. Therefore, a large share of reported detection accuracy reflects recognition of the LLM and not of the hallucination. We recommend that evaluations report a baseline that uses only the identity of the LLM, and that they score each LLM separately.
 \end{abstract}
 
-% =====================================================================
 \section{Introduction}
 
-Hallucination detectors are trained on labelled model outputs and tested on
-held-out outputs from the same models, split at random. Model families differ
-sharply in writing style and, just as sharply, in how often they hallucinate.
-A detector that can see both regularities can score well by recognising which
-model wrote a passage and applying that model's base rate, without checking
-whether any claim is supported. Under a random split this goes unnoticed,
-because the models at test time are the models seen in training. It matters
-as soon as the detector meets a model it has not seen, which happens every
-time a provider releases a new version.
+Hallucination detectors aim to identify incorrect or unsupported information in AI-generated content. Do they assess factuality, or do they recognize the LLM that produced the text, which we call its \emph{generator}? Consider two LLMs describing the same video: one frequently introduces unsupported details, while the other rarely does. A detector could flag reports from the first model based on writing patterns without checking their accuracy. This is a potential shortcut \citep{geirhos2020shortcut} that can fail under distribution shift \citep{koh2021wilds}. Conventional evaluation may conceal it: when the reports of several generators are scored together, a detector is rewarded for ranking a frequently hallucinating generator above a rarely hallucinating one, whether or not it judges any single report correctly.
 
-The labels raise a second, related problem. Datasets of this size are now
-labelled by panels of LLM judges, and to avoid self-preference
-\citep{panickssery2024llm} no model judges its own output. That rule has a
-side effect that is rarely noticed: each writing model is scored by a
-different set of judges, so any difference between models in the labels may
-come from the writers or from the judges.
+A second challenge is annotation design. To reduce direct self-preference \citep{panickssery2024llm}, an LLM judge may be prohibited from evaluating its own outputs. With a panel drawn from the generators themselves, different generators then receive different judge pairs. Differences in hallucination labels may reflect the generator, the judges, or both.
 
-We study both problems in forensic video reporting. The setting makes the
-stakes concrete, since an invented detail and a missed crime are different
-evidentiary failures, and it supplies what most long-form tasks lack: expert
-reference annotations written independently of any model. Three multimodal
-LLMs describe the same 807 videos under the same eight prompts, so
-one model can be withheld while everything else is held fixed.
+We investigate these problems in forensic video reporting, where invented, missing, and distorted information have different evidentiary consequences. In an existing corpus \citep{adeniran2026beyond}, three multimodal LLMs describe the same 807 videos under eight prompting strategies. This enables controlled generator holdout while retaining common inputs, and stricter evaluation that also holds out videos (Figure~\ref{fig:problem}).
 
-Our central finding is that in-distribution scores overstate what
-hallucination detectors know: much of their signal is the identity of the
-model that wrote the text, and part of the remaining gap between error types
-comes from how the labels were produced (Figure~\ref{fig:problem}). We make
-three contributions.
-
+We ask three research questions, each answered by one contribution:
 \begin{enumerate}\itemsep1pt
-\item \textbf{A controlled held-out-source evaluation.} We build \textsc{halt},
-four splits over a fully crossed corpus, with video-disjoint variants, and a text-blind
-base-rate control that measures, per hallucination type, how much of a
-detector's signal the writing model's identity alone supplies
-(Section~\ref{sec:shortcut}).
-\item \textbf{Separating the writer from the labeller.} We show that the
-no-self-evaluation panel ties each source model to its judges, and test it
-by holding the judge fixed, relabelling with one external judge, and
-comparing panel and human labels on the same reports
-(Section~\ref{sec:labeldesign}).
-\item \textbf{A mitigation.} Conditioning on the expert reference improves
-detection on an unseen writer, and balancing hallucination rates across sources
-removes the in-distribution inflation; together they remove most of the
-held-out loss (Section~\ref{sec:mitigation}).
+\item \textbf{RQ1: How much of a detector's score reflects the generator?} We introduce \textsc{halt}, an evaluation framework with two controls. A generator-only baseline knows only which LLM wrote a report and never reads it. Fixed-test scoring evaluates a detector that saw a generator during training and a detector that did not on the same reports. Together they quantify the predictive value of generator identity and the inflation caused by scoring several generators together (Section~\ref{sec:shortcut}).
+\item \textbf{RQ2: How much do detectors lose on an unseen generator, and what shapes the loss?} We measure the loss by error type for three detector families, and test how judge assignment affects it with one external judge that reads every report in full (Section~\ref{sec:labeldesign}).
+\item \textbf{RQ3: Can the loss be reduced?} We evaluate reference conditioning and prevalence balancing, and validate them against human consensus labels and on RAGTruth (Sections~\ref{sec:mitigation}--\ref{sec:validation}).
 \end{enumerate}
 
-\begin{figure*}[t]
+The corpus, annotations, and original same-generator detectability analysis were introduced by \citet{adeniran2026beyond}. That study identified the absence of out-of-distribution evaluation as a limitation. The present contributions are the generator-disjoint evaluation, annotation-design analysis, and mitigation experiments, rather than a new corpus.
+
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=0.88\textwidth]{fig_halt_overview}
-\caption{The shortcut and the fix. (a) A TF-IDF detector's AUC by error
-axis when the writing model was seen in training (standard split) and when it
-and its test videos were held out (mean of three folds); binary detection falls
-to chance. (b) The share of that detector's above-chance AUC that a
-text-blind predictor, returning only the writer's training-set hallucination
-rate, already reaches; tick colours mark the axis: fabrication (H1, H5, H6),
-distortion (H2, H4) and omission (H3). (c) Fabrication AUC lost when the writer
-and its test videos are held out, for TF-IDF alone, with prevalence balancing, with reference
-features, and with both. All detectors use a training-only vocabulary; 95\%
-intervals from 1{,}000 resamples of the 807 videos.}
+\includegraphics[width=0.95\textwidth]{fig_halt_overview}
+\caption{Generator dependence and mitigation. (a) TF-IDF AUC by error category: mixed over the three generators, and within each generator for the model that saw that generator in training and for the model that did not. (b) Generator-only share: the generator-only baseline's above-chance AUC as a percentage of TF-IDF's; H1/H5/H6 are fabrication, H2/H4 distortion, and H3 omission. (c) Fabrication AUC loss on an unseen generator, seen minus unseen on the same reports, with and without mitigation (+bal: prevalence balancing; +ref: reference conditioning). Vocabulary fitted on training text only; 95\% video-bootstrap intervals.}
 \label{fig:problem}
 \end{figure*}
 
-The reports, the labelling protocol, the human-validated subset and the
-per-judge verdicts come from \citet{adeniran2026beyond}, which measured how
-often these models hallucinate. Its detectability analysis kept the same three
-source LLMs on both sides of every split, so it could not ask whether
-detection transfers, and it lists the absence of an out-of-distribution test
-among its limitations. Everything in the three contributions above is new
-here. We call the LLM that produced a report its \emph{source LLM}, to
-distinguish it from the LLMs that judge it. In the terms of shortcut learning
-\citep{geirhos2020shortcut} and distribution-shift benchmarks
-\citep{koh2021wilds}, source identity is a spurious feature: predictive in
-distribution, cheap to recover, and useless once the source changes.
-
-% =====================================================================
 \section{Related Work}
 
-\paragraph{Hallucination benchmarks and detectors.} Benchmarks such as CHAIR
-\citep{rohrbach2018object}, POPE \citep{li2023evaluating}, HaluEval
-\citep{li2023halueval}, THRONE \citep{kaul2024throne}, Bingo
-\citep{cui2023holistic} and VideoHallucer \citep{wang2024videohallucer}, and a
-growing set of video benchmarks \citep{li2025vidhalluc, rawal2025argus,
-seth2025egoillusion, yang2025wildvideo, ge2025mllmbench,
-gao2025videohallucination, wang2025shift, cai2025mhalo}, fix their source
-models and do not vary the writer while holding the input fixed. Detectors
-based on consistency \citep{manakul2023selfcheckgpt}, uncertainty
-\citep{kuhn2023semantic} or fact decomposition \citep{min2023factscore} are
-evaluated within one source LLM or on several pooled. Our reference-conditioned
-detector is a simplified, lexical relative of FActScore.
+\paragraph{Hallucination detection and evaluation.} Benchmarks address object hallucination, visual grounding, and unsupported content \citep{rohrbach2018object,li2023evaluating,li2023halueval,kaul2024throne,cui2023holistic}, as well as video understanding and omission \citep{wang2024videohallucer,li2025vidhalluc,rawal2025argus,seth2025egoillusion,yang2025wildvideo,ge2025mllmbench,gao2025videohallucination,wang2025shift,cai2025mhalo}. Detection approaches use consistency \citep{manakul2023selfcheckgpt}, uncertainty \citep{kuhn2023semantic}, or factual claim verification \citep{min2023factscore}. Strong performance on familiar generators does not establish transfer to unseen ones; we evaluate this distinction and the value of comparing reports with ground-truth annotations.
 
-\paragraph{Shortcuts and unseen generators.} The pattern we study is familiar
-from annotation artifacts, where the hypothesis alone recovers the label two
-thirds of the time \citep{gururangan2018artifacts}. Detectors of
-machine-generated text degrade on unseen generators \citep{wang2024m4,
-pu2023zeroshot}, RAID makes held-out generators a standard axis
-\citep{dugan2024raid}, and generator-invariant training is established there
-\citep{pu2026breaking}. That work asks whether text came from a machine; we ask
-whether a detector nominally judging content is keyed to the same signal. Within
-hallucination detection, \citet{dubanowska2025representation} find that
-state-of-the-art detection on RAGTruth is largely driven by a spurious
-correlation with the data, and \citet{ramprasad2025factuality} show that
-shallow surface features predict factuality labels nearly as well as
-dedicated metrics; we name the spurious variable, the writer, and measure its
-share per error type.
-Closest in aim, CHORD \citep{deng2026chord} meta-learns over several source
-LLMs' hidden states and tests leave-one-family-out, and Grounding Probes
-\citep{rathmayr2026grounding} read a separate observer model, losing at most
-about $0.02$ AUROC when a RAGTruth generator is withheld. Both treat transfer
-as a property of a detector to improve, and CHORD needs the writing models'
-hidden states, which the commercial APIs used here do not expose. We instead measure what in-distribution
-scores contain, separate a change of writer from a change of labeller, and
-show that a simple, transparent fix closes most of the gap. RAGTruth
-\citep{niu2024ragtruth}, where six generators answer identical prompts under
-human labels, is our second corpus.
+\paragraph{Shortcuts and unseen generators.} Annotation artifacts can expose labels without requiring full input understanding \citep{gururangan2018artifacts}. Machine-generated text detectors also degrade on unfamiliar generators \citep{wang2024m4,pu2023zeroshot}, motivating generator-disjoint benchmarks and invariant training \citep{dugan2024raid,pu2026breaking}. For hallucination detection, \citet{dubanowska2025representation} identify spurious task correlations on RAGTruth, and \citet{ramprasad2025factuality} show that factuality metrics can respond more strongly to benign edits than factual corrections. We investigate the generator as a predictive variable, separately by error type. CHORD \citep{deng2026chord} and Grounding Probes \citep{rathmayr2026grounding} address cross-generator detection using representations; our diagnostic protocol requires no access to the generator's hidden states. RAGTruth \citep{niu2024ragtruth} and FaithBench \citep{bao2025faithbench} provide human-annotated responses from six and ten generators; both report one detector score over the responses of all their generators, the practice we examine. Some recent benchmarks instead evaluate detectors for each generating model separately \citep{li2026openhaldet,shi2026halluword}; we quantify what the difference between the two practices is worth, and add a text-blind baseline.
 
-\paragraph{LLM judges.} Panels of judges \citep{zheng2023judging} with
-cross-model scoring to avoid self-preference \citep{panickssery2024llm} are now
-standard, and their reliability is usually one agreement figure. Judges show
-position and scoring biases \citep{wang2024fair}, reward style over substance
-\citep{wu2023style}, and are inconsistent across prompts
-\citep{stureborg2024inconsistent}; changing only the judge's criterion changes
-which answers count as hallucinated \citep{valjakka2026labeling}. We report
-reliability per type against human raters and show that the
-no-self-evaluation rule itself confounds each source LLM with its judges.
+\paragraph{LLM judges.} Automated judges \citep{zheng2023judging} exhibit self-preference \citep{panickssery2024llm}, scoring and position bias \citep{wang2024fair}, style preferences \citep{wu2023style}, and prompt sensitivity \citep{stureborg2024inconsistent}; labeling criteria also influence hallucination judgments \citep{valjakka2026labeling}. We investigate a structural confound arising when different generators receive different judge pairs, using fixed-judge and human-label comparisons.
 
-% =====================================================================
-\input{section3}
 
-% =====================================================================
-\section{Results}
-\label{sec:results}
-
-\begin{table*}[t]
-\caption{Per-type label reliability on the 130-report human-annotated subset.
-$\kappa_{\text{panel}}$ compares the released panel labels, on which every
-detector is trained and tested, with the consensus of two human raters on the
-$n$ reports where they agree, so it is an upper bound. Tiers: high
-$\kappa \geq 0.65$, medium $\kappa \geq 0.40$; only the low tier, H1, leaves the
-headline macro. The last column tiers on rater-rater agreement instead.}
-\label{tab:reliability}
+\begin{table*}[!t]
 \centering\small
 \begin{tabular}{llrrrll}
 \toprule
@@ -197,357 +69,190 @@ H6 Phantom Actors          & Fabrication & 84  & 0.191 & 0.588 & medium & low \\
 Macro & & & 0.279 & 0.512 & & \\
 \bottomrule
 \end{tabular}
+\caption{Per-type label reliability on the 130-report human-annotated subset.
+$\kappa_{\text{panel}}$ compares the released panel labels, used for supervised training and primary evaluation, with the consensus of two human raters on the
+$n$ reports where they agree, so this estimate pertains to the agreed subset. Tiers: high
+$\kappa \geq 0.65$, medium $\kappa \geq 0.40$, low otherwise. The last column tiers on rater-rater agreement instead.}
+\label{tab:reliability}
 \end{table*}
 
-% NOTE: Table mitigation, the 3.27 sentence and Appendix robust paragraph 1 are refreshed from Ope's Colab mitigation_all.csv.
-\subsection{The labels and their reliability}
+\input{section3}
+
+\section{Results}
+\label{sec:results}
+
+\begin{table}[!t]
+\centering\footnotesize
+
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{AUC} & \multicolumn{2}{c}{Share of TF-IDF} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Type & Gen.\ only & TF-IDF & Generator & Strategy \\
+\midrule
+H1 & 0.777 & 0.882 & 73\% [68, 77] & 18\% [15, 22] \\
+H5 & 0.773 & 0.888 & 70\% [65, 76] & 19\% [15, 24] \\
+H6 & 0.662 & 0.859 & 45\% [40, 51] & 28\% [23, 33] \\
+H2 & 0.595 & 0.773 & 35\% [26, 43] & 43\% [35, 50] \\
+H4 & 0.599 & 0.822 & 31\% [24, 37] & 24\% [18, 30] \\
+H3 & 0.545 & 0.854 & 13\% [7, 19] & 33\% [29, 39] \\
+\midrule
+ANY & 0.725 & 0.820 & 70\% [62, 78] & 18\% [8, 29] \\
+\bottomrule
+\end{tabular}
+\caption{Share of TF-IDF's above-chance AUC reached by two text-blind baselines. The generator-only baseline returns the
+training-set prevalence of its label for the generator that wrote the report; the strategy-only baseline does the same for the prompting strategy.
+The share is $(\text{baseline}-0.5)/(\text{TF-IDF}-0.5)$ on the standard
+video-disjoint split, with video-clustered 95\% intervals; the strategy share uses a training-only TF-IDF vocabulary.}
+\label{tab:baserate}
+\end{table}
+
+\begin{table*}[!t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrrlrr}
+\toprule
+ & \multicolumn{3}{c}{fabrication AUC} & \multicolumn{3}{c}{loss (seen $-$ unseen)} & & \multicolumn{2}{c}{ANY} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){9-10}
+Detector & mixed & seen & unseen & fabr. & omis. & dist. & ratio & seen & unseen \\
+\midrule
+TF-IDF (linear)     & 0.876 & 0.793 & 0.667 & 0.126 & 0.065 & 0.072 & 1.75 [1.46, 2.08] & 0.793 & 0.506 \\
+DeBERTa-v3, 512     & 0.879 & 0.803 & 0.718 & 0.085 & 0.073 & 0.086 & 0.98 [0.82, 1.15] & 0.829 & 0.657 \\
+ModernBERT, 1{,}280 & 0.872 & 0.784 & 0.672 & 0.111 & 0.079 & 0.096 & 1.16 [0.97, 1.38] & 0.798 & 0.655 \\
+\bottomrule
+\end{tabular}
+\caption{Fixed-test scoring on the 127 test videos. Mixed: one AUC over the test reports of all three generators. Seen and unseen: AUC within each generator, mean of three, for the model trained with and without that generator. The loss compares the two on the same reports. The ratio is the fabrication loss over the larger of the omission and distortion losses, with a video-clustered 95\% interval. DeBERTa is the mean of three seeds and ModernBERT of two. Intervals for the losses and per-generator values are in Appendix~\ref{app:fixedtest}.}
+\label{tab:families}
+\end{table*}
+
+\begin{table}[!t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrl}
+\toprule
+Labels & fabr. & omis. & dist. & ratio \\
+\midrule
+Panel & 0.164 & 0.088 & 0.089 & 1.85 [1.51, 2.09] \\
+One judge, full & 0.103 & 0.067 & 0.078 & 1.33 [1.11, 1.56] \\
+One judge, capped & 0.100 & 0.097 & 0.091 & 1.02 [0.84, 1.20] \\
+\bottomrule
+\end{tabular}
+\caption{TF-IDF loss on an unseen generator (seen minus unseen, same reports) for the same 2{,}419 reports under three labellings. Panel: judge pairs differ by generator. One judge: Qwen3.8-27B, reading full reports or reports capped at the panel's character limits.}
+\label{tab:judge_summary}
+\end{table}
+
+\begin{table*}[!t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrlrrlrr}
+\toprule
+ & \multicolumn{3}{c}{fabrication} & \multicolumn{2}{c}{loss} & & \multicolumn{2}{c}{ANY} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){8-9}
+Detector & seen & unseen & loss & omis. & dist. & ratio & seen & unseen \\
+\midrule
+TF-IDF            & 0.793 & 0.667 & 0.126 [0.113, 0.141] & 0.065 & 0.072 & 1.75 [1.46, 2.08] & 0.793 & 0.506 \\
+TF-IDF +bal       & 0.792 & 0.674 & 0.118 [0.105, 0.132] & 0.065 & 0.074 & 1.61 [1.35, 1.90] & 0.797 & 0.530 \\
+grounded          & 0.682 & 0.668 & 0.014 [0.004, 0.023] & 0.060 & 0.018 & 0.23 [0.08, 0.44] & 0.698 & 0.710 \\
+TF-IDF +ref       & 0.804 & 0.756 & 0.048 [0.039, 0.060] & 0.048 & 0.072 & 0.68 [0.52, 0.87] & 0.796 & 0.689 \\
+TF-IDF +ref +bal  & 0.803 & 0.754 & 0.050 [0.041, 0.060] & 0.046 & 0.076 & 0.66 [0.52, 0.84] & 0.798 & 0.696 \\
+\bottomrule
+\end{tabular}
+\caption{Mitigation under fixed-test scoring, with the generator and its test videos both unseen by the unseen model, all with a training-only vocabulary. Seen and unseen: within-generator AUC, mean of three generators. Loss: seen minus unseen on the same reports, with video-clustered 95\% intervals for fabrication and for the ratio. +bal: prevalence balancing; +ref: reference conditioning.}
+\label{tab:mitigation}
+\end{table*}
+
+\begin{table}[!t]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Method & Fabr. & Omis. & Dist. \\
+\midrule
+TF-IDF & 0.594 & 0.906 & 0.736 \\
+TF-IDF + Bal & 0.590 & 0.901 & 0.743 \\
+Grounded & 0.694 & 0.624 & 0.427 \\
+TF-IDF + Ref & 0.701 & 0.889 & 0.773 \\
+TF-IDF + Ref + Bal & 0.706 & 0.887 & 0.780 \\
+\bottomrule
+\end{tabular}
+\caption{AUC against human consensus labels on the 130-report subset, with each report's generator and video unseen in training. Each type uses only the reports on which both raters agree (62 to 110 per type); axis AUC is the mean of its types. Intervals and panel-label results are in Appendix~\ref{app:humancheck}.}
+\label{tab:human_summary}
+\end{table}
+\subsection{Annotation reliability}
 \label{sec:corpusstats}
 
-Reliability depends on the type (Table~\ref{tab:reliability}). Against the
-human consensus, panel $\kappa$ runs from $0.63$ for crime misclassification
-down to $0.17$ for scene fabrication, which we exclude from the headline macro.
-This consensus $\kappa$ uses only the reports where the two raters agree (62
-to 110 of 130), which tend to be the clear cases, so it is an upper bound. The
-raters agree poorly with each other on fabrication ($\kappa$ of $-0.01$,
-$0.08$ and $0.19$ on H1, H5 and H6, against a six-type macro of $0.28$); their disagreements concentrate on fine
-scene details, such as a background object, that a report adds beyond what the
-expert annotation records.
-The labels also depend on the aggregation rule: the released conjunctive rule
-gives $91.1\%$ of reports at least one hallucination, and a disjunctive rule on
-the same verdicts gives $98.5\%$. Judges saw at most $3{,}000$ characters of
-each report, which $65.3\%$ of reports exceed: $29.4\%$ of GPT's, $76.3\%$ of
-Gemini's and $90.4\%$ of Claude's.
 
-\subsection{Detector scores partly reflect the generator}
+
+Table~\ref{tab:reliability} shows poor human agreement for fabrication (H1 $-0.012$, H5 $0.083$, H6 $0.191$). We therefore distinguish label detection from factual verification. Panel agreement on the human-agreed subset may be optimistic: against each rater separately on all 130 reports, the panel's $\kappa$ is 0.19, 0.28 and 0.37 on H1, H5 and H6 (Appendix~\ref{app:robust}), so all fabrication results concern detection of the available labels.
+
+\subsection{RQ1: Generator-dependent detection}
 \label{sec:shortcut}
 \label{sec:inversion}
 
-\paragraph{The source is trivially recoverable.} A TF-IDF classifier
-predicting which of the three source LLMs wrote a report is $100\%$ accurate on
-held-out videos, against a chance rate of $33\%$.
+\paragraph{Generator identity is predictive.} TF-IDF identifies the generator with 100\% accuracy on held-out videos (chance 33\%). Moreover, the generator-only baseline achieves AUC 0.777 on H1 and 0.773 on H5, or 73\% and 70\% of TF-IDF's above-chance AUC, versus 13\% on omission (Table~\ref{tab:baserate}). Within a single generator this baseline is constant, so its AUC there is exactly 0.5: everything it scores comes from scoring generators together. These shares describe predictability; they are not a decomposition of causal contributions.
 
-\paragraph{The writer's base rate stands in for much of the signal.} A
-control that never sees the report text, and returns only the training-set
-hallucination rate of the model that wrote it, reaches $0.777$ AUC on scene
-fabrication and $0.773$ on entity fabrication, against the lexical detector's
-$0.882$ and $0.888$ (Table~\ref{tab:baserate}). On the above-chance scale that
-is $73\%$ and $70\%$ of what the detector achieves, and $45\%$ on phantom
-actors, but only $13\%$ on crime omission. The fractions are unchanged when the
-vocabulary is fitted on training text only (H1 $0.726$, H5 $0.703$, H3
-$0.126$). Across the seven targets, the fraction ranks with the loss under
-held-out source (Spearman $\rho = 0.82$, $p = 0.024$).
+\paragraph{The prompting strategy is a weaker, different shortcut.} The text also reveals the strategy: TF-IDF identifies it with 99.3\% accuracy (chance 12.5\%). However, a strategy-only baseline reaches only 18--28\% of TF-IDF's above-chance AUC on the fabrication types, against 45--73\% for the generator-only baseline (Table~\ref{tab:baserate}). On omission the order reverses: 33\% for the strategy against 13\% for the generator. Thus the generator mainly predicts invented content, whereas the strategy mainly predicts missed and misclassified crimes. Trained on single-turn and tested on multi-turn reports, TF-IDF reaches H3 AUC 0.854 against 0.859 on the standard split, a comparison across different test sets (Appendix~\ref{app:strategy}).
 
-\paragraph{Withholding the writer costs most where the shortcut is
-largest.} Under the standard split, detectors reproduce the prior study's
-finding: TF-IDF reaches $0.846$ macro and $0.820$ binary. When one source LLM
-is held out of training, every detector degrades, and every one degrades
-unevenly (Table~\ref{tab:families}, Figure~\ref{fig:inversion}): fabrication
-loses $0.104$ to $0.191$ AUC against $0.035$ to $0.105$ for omission and
-distortion, a ratio of $1.4$ to $3.1$. For TF-IDF the per-type ordering
-inverts: fabrication $0.876$ against omission $0.854$ in distribution, but
-$0.686$ against $0.793$ under shift. The difference between the fabrication
-loss and the omission-and-distortion loss is $-0.134$ $[-0.159, -0.110]$ under
-the video-clustered paired bootstrap. Binary detection nearly disappears: AUC
-falls from $0.820$ to $0.566$, and to $0.519$ with a training-only vocabulary;
-on the held-out Claude fold the interval is $[0.506, 0.578]$.
+\paragraph{Mixing generators inflates scores.} For TF-IDF, the mixed fabrication AUC is 0.876, but the same model's within-generator AUC is 0.793: mixing adds 0.083 [0.072, 0.096] (Table~\ref{tab:families}; Figure~\ref{fig:problem}a). The inflation is small for omission (0.004) and distortion (0.016), where generator prevalences are closer. Comparing the mixed AUC with the AUC on an unseen generator would therefore report a fabrication loss of 0.209, of which 0.083 is test composition and not transfer. A prompted detector shows the problem directly: zero-shot Qwen is never trained on these labels, so no generator is seen or unseen, yet the mixed comparison assigns it a fabrication loss of 0.089 (Appendix~\ref{app:fixedtest}).
 
-\begin{table}[t]
-\caption{How much of a detector's above-chance signal source identity alone
-supplies. The base-rate predictor sees no report text: it returns the
-training-set prevalence of its label for the source LLM that wrote the report.
-The fraction is $(\text{base rate}-0.5)/(\text{tfidf}-0.5)$ on the standard
-video-disjoint split, with video-clustered 95\% intervals.}
-\label{tab:baserate}
-\centering\small
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llrrr}
-\toprule
-Type & Axis & base rate & tfidf & fraction \\
-\midrule
-H1 Scene Fabrication       & fabrication & 0.777 & 0.882 & 73\% [68, 77] \\
-H5 Entity Fabrication      & fabrication & 0.773 & 0.888 & 70\% [65, 76] \\
-H6 Phantom Actors          & fabrication & 0.662 & 0.859 & 45\% [40, 51] \\
-H2 Crime Misclassification & distortion  & 0.595 & 0.773 & 35\% [26, 43] \\
-H4 Severity Minimization   & distortion  & 0.599 & 0.822 & 31\% [24, 37] \\
-H3 Crime Missed            & omission    & 0.545 & 0.854 & 13\% [7, 19] \\
-\midrule
-ANY                        & binary      & 0.725 & 0.820 & 70\% [62, 78] \\
-\bottomrule
-\end{tabular}}
-\end{table}
+\paragraph{Unseen generators reduce performance for every error type.} On the same reports, the model that has not seen the generator scores below the model that has, for all three categories and all three trained families (Table~\ref{tab:families}). TF-IDF loses 0.126 [0.113, 0.141] on fabrication, 0.065 [0.053, 0.079] on omission and 0.072 [0.060, 0.085] on distortion. A seen model subsampled to the unseen model's training size gives 0.123, 0.064 and 0.071, so the loss is not an effect of training-set size. DeBERTa loses 0.085, 0.073 and 0.086, and ModernBERT 0.111, 0.079 and 0.096. Binary detection suffers most for TF-IDF, whose AUC falls from 0.793 to 0.506 on average, whereas the encoders retain 0.657 and 0.655. Losses vary by generator: TF-IDF's fabrication loss is 0.240 on Claude against 0.057 and 0.082 on GPT and Gemini, and its binary AUC falls to 0.371 on Claude, where only 14 of 1{,}016 test reports are negative, and to 0.542 and 0.605 on the other two (Appendix~\ref{app:fixedtest}).
 
-\paragraph{The effect is not an artifact of the split, the model or the
-outliers.} Enforcing video disjointness as well gives ratios of $2.33$
-$[1.97, 2.79]$ for TF-IDF, $1.75$ $[1.45, 2.14]$ for DeBERTa ($1.70$ over three
-seeds, SD $0.05$) and $1.69$ $[1.45, 2.00]$ for ModernBERT
-(Appendix~\ref{app:strict}). The encoders keep more under shift (binary $0.642$
-to $0.729$) but not a smaller asymmetry: DeBERTa is the strongest under shift
-and has the largest encoder ratio. Dropping the low-reliability H1 weakens but
-keeps the ordering (ratios $2.7$, $2.2$, $1.5$ and $1.1$ across detectors).
-In a separate check with a training-only vocabulary, removing the four
-reports labelled by one judge after the other refused moves the TF-IDF ratio
-from $3.27$ to $3.39$, and removing the $194$ longest reports, above the 99th
-percentile of length, moves it to $3.17$ (Appendix~\ref{app:robust}).
+\paragraph{Fabrication loses more only for the lexical detector.} The ratio of the fabrication loss to the larger other loss is 1.75 [1.46, 2.08] for TF-IDF, but 0.98 [0.82, 1.15] for DeBERTa and 1.16 [0.97, 1.38] for ModernBERT. Under the mixed comparison the same three detectors appear to have ratios of 2.38, 1.71 and 1.80, so most of the apparent fabrication asymmetry comes from mixing generators. These results establish a generator-predictive signal and a transfer loss in this corpus, not a unique causal mechanism; intervals are conditional on three generators.
 
-\paragraph{The averages hide variation across held-out sources.} For TF-IDF
-the asymmetry appears in every fold. For the encoders it appears when GPT or
-Gemini is held out but not when Claude is: with Claude held out, DeBERTa's
-fabrication drop is $+0.011$ $[-0.003, +0.023]$ against omission and
-distortion drops of $0.04$ to $0.13$, in every seed. Across fold-by-type cells,
-a drop's size tracks how far the held-out source's label rate lies from the
-training sources' (Spearman $\rho = 0.51$, $p = 0.031$), which is what a
-base-rate shortcut predicts.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{fig1_inversion}
-\caption{Per-type TF-IDF AUC under the standard split and under
-leave-one-source-out (mean of three folds), with 95\% intervals from
-resampling videos. Scene and entity fabrication (H1, H5) lose about four times
-as much as omission and distortion, and phantom actors (H6) about twice as
-much, inverting the ordering a same-source evaluation reports.}
-\label{fig:inversion}
-\end{figure}
-
-\paragraph{The shortcut is not specific to this corpus or these labels.}
-Training and testing within one source LLM, whose reports always have the same
-judge pair, costs fabrication $0.083$ $[0.071, 0.097]$ AUC relative to pooling
-sources, against $0.005$ $[-0.001, 0.012]$ for omission. On RAGTruth, where
-people label all six generators' answers to the same 2{,}965 prompts, the
-text-blind control reaches $69\%$ $[62, 78]$ of TF-IDF's above-chance AUC on
-baseless information, the analogue of fabrication, and holding a generator out
-costs it $0.061$ $[0.036, 0.091]$ against $0.029$ $[0.009, 0.050]$ for
-conflicts, the same direction with an interval on the difference that reaches
-zero (Appendix~\ref{app:ragtruth}). A prompted detector that cannot learn a
-base rate, Qwen3.8-27B zero-shot, still loses $0.089$ on fabrication against
-$0.005$ on omission, so part of the asymmetry reflects fabrication labels
-being harder to predict on an unseen source, not only the shortcut.
-
-\begin{table*}[t]
-\caption{Degradation from the standard split to leave-one-source-out, by axis.
-Drops are LOSO minus standard. The ratio is the fabrication drop over the
-larger of the omission and distortion drops, as throughout; folds are in
-Appendix~\ref{app:perfold}. The prompted detector is untrained on these labels
-and emits hard verdicts, so it is listed for contrast only; its binary column is
-omitted because it flags most reports.}
-\label{tab:families}
-\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrrrrrrr}
-\toprule
- & \multicolumn{3}{c}{drop by axis} & & \multicolumn{2}{c}{ANY} & \\
-\cmidrule(lr){2-4}\cmidrule(lr){6-7}
-Detector & fabr. & omis. & dist. & \textsc{macro} & standard & LOSO & ratio \\
-\midrule
-tfidf (linear)      & $-$0.191 & $-$0.061 & $-$0.054 & $-$0.123 & 0.820 & 0.566 & 3.1$\times$ \\
-DeBERTa-v3, 512     & $-$0.104 & $-$0.035 & $-$0.043 & $-$0.072 & 0.861 & 0.729 & 2.4$\times$ \\
-ModernBERT, 1{,}280 & $-$0.163 & $-$0.089 & $-$0.097 & $-$0.129 & 0.833 & 0.644 & 1.7$\times$ \\
-ModernBERT, 2{,}048 & $-$0.145 & $-$0.079 & $-$0.105 & $-$0.120 & 0.832 & 0.642 & 1.4$\times$ \\
-\midrule
-Qwen3.8-27B, prompted & $-$0.089 & $-$0.005 & $-$0.020 & $-$0.052 & n/a & n/a & 4.5$\times$ \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\subsection{The labels carry the annotation design}
+\subsection{RQ2: Influence of annotation design}
 \label{sec:labeldesign}
 \label{sec:confound}
 
-\paragraph{No self-evaluation ties each source to its judges.} Each source LLM
-is scored by the two models that did not write it, and the three judge pairs
-differ sharply in how well they agree: Cohen's $\kappa$ on scene fabrication is
-$0.850$, $0.415$ and $0.148$ for the pairs scoring Claude, GPT and Gemini
-(Appendix~\ref{app:confound}). Under a conjunctive rule a disagreeing pair
-yields fewer positives for purely mechanical reasons. These agreements were
-published with the corpus; what follows from them is that, under
-no-self-evaluation, they attach to source LLMs rather than to judges, so they
-confound the writer with its labellers. This follows from the design, not from
-this corpus. The orderings still hold within each judge: of 18
-judge-by-type-by-pair comparisons, 16 match the aggregated labels, and all six
-at the axis level.
+\paragraph{Generator-specific judge pairs.} Pair agreement on H1 varies across Claude, GPT and Gemini (0.850, 0.415, 0.148; Appendix~\ref{app:confound}). Judge assignment can therefore confound generator differences with differences in labeling.
 
-\paragraph{Holding the judge fixed shrinks the asymmetry but not the
-shortcut.} Holding out a source also changes its judges, so we ran two tests
-that fix the judge (Appendix~\ref{app:fixedjudge}). Within each judge,
-training on one of the two sources it scores and testing on the other gives a
-fabrication ratio of $1.25$ $[1.08, 1.47]$, against about three when the judge
-pair changes. Relabelling $2{,}419$ reports (all three sources for each of the
-807 videos) with one external judge, Qwen3.8-27B, gives $1.63$ $[1.38, 1.82]$,
-against $2.47$ $[2.13, 2.87]$ with the panel's labels on the same reports and
-splits. Under that fixed judge the text-blind base rate still reaches $51$ to
-$65\%$ of TF-IDF's above-chance AUC on fabrication, against $21$ to $25\%$ on
-the other types. The fixed judge also changes a model comparison: GPT still
-fabricates far less than both others, but Claude and Gemini become
-indistinguishable ($+0.001$ $[-0.03, 0.03]$, against $0.105$ under the
-panel). Qwen is a consistent instrument, not a better one: it agrees with the
-human raters less than the panel does on five of six types. About half of the
-asymmetry, and the Claude-versus-Gemini comparison, therefore come from the
-judging design; the shortcut and the GPT-versus-others comparison do not.
+\paragraph{One judge for all generators.} We relabelled a crossed sample of 2{,}419 reports with Qwen3.8-27B, which read the reports in full. With panel labels, TF-IDF loses 0.164 on fabrication against 0.088 and 0.089 on omission and distortion on this sample; with Qwen's labels for the identical reports it loses 0.103, 0.067 and 0.078 (Table~\ref{tab:judge_summary}). The additional fabrication loss, relative to the mean of the other two, falls from 0.076 [0.053, 0.097] to 0.031 [0.016, 0.046]. One judge therefore removes more than half of the fabrication asymmetry but not all of it, and a loss of 0.07 to 0.10 remains for every category. The generator signal also persists: under Qwen's labels the generator-only baseline reaches 53--64\% of TF-IDF's above-chance AUC on fabrication versus 20--22\% on other types, and GPT's fabrication rate stays far below the others (23.9\% against 62.1\% for Claude and 59.9\% for Gemini). In contrast, the Claude--Gemini difference shrinks from 0.105 [0.075, 0.134] under the panel to 0.022 [$-0.008$, 0.053]. Qwen is a common labeling instrument, not a gold standard: it agrees with human consensus better than the panel on H1 and H3 and worse on the other four types (Appendix~\ref{app:fixedjudge}).
 
-\paragraph{What the judges saw shapes the labels.}
+\paragraph{Judge input length.}
 \label{sec:lengthbias}
-On the $6{,}712$ reports short enough to be judged in full, the asymmetry does
-not appear (drops of $0.110$, $0.098$ and $0.100$, ratio $1.10$
-$[0.65, 1.54]$). The subset is $68\%$ GPT, so this does not prove a truncation
-artifact, but it fits fabrication labels that depend on the judge's truncated
-view. Scoring one feature against both label sets on the 130 shared reports
-points the same way (Table~\ref{tab:artifact}): report length predicts the
-panel's scene-fabrication label at $0.651$ and the human label at $0.566$; the
-gap is $+0.264$ $[0.03, 0.48]$ after adjusting length for source, strategy and
-truncation, and the truncation flag alone predicts the panel label at $0.646$.
-With 62 and 103 reports on the two types that show a gap, this supports a
-length association, not an established judge bias, and it vanishes with video
-fixed effects (Appendix~\ref{app:robust}).
+When Qwen sees reports capped as the panel did, its omission and distortion losses rise to 0.097 and 0.091 and the ratio falls to 1.02 [0.84, 1.20], so capping judge inputs changes which labels transfer. Length also predicts H1 panel labels more strongly than human consensus (Table~\ref{tab:artifact}; Appendix~\ref{app:robust}). Overall, the size of the fabrication asymmetry depends on annotation design.
 
-\begin{table*}[t]
-\caption{Does report length predict the panel label or the human label?
-AUC of report word count against the released panel label (all 130 reports)
-and the human consensus (reports where both raters agree), with the gap and
-its video-clustered 95\% interval. The adjusted gap uses length residualised on
-source LLM, prompting strategy and truncation. Other features are in
-Appendix~\ref{app:divergence}.}
-\label{tab:artifact}
-\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrrrr}
-\toprule
-Type & vs.\ panel & vs.\ human & Gap & Adjusted gap \\
-\midrule
-H1 Scene Fabrication       & 0.651 & 0.566 & $+$0.085 [$-$0.13, 0.30] & $+$0.264 [0.03, 0.48] \\
-H4 Severity Minimization   & 0.453 & 0.275 & $+$0.178 [0.03, 0.33] & $+$0.156 [0.04, 0.31] \\
-H3 Crime Missed            & 0.493 & 0.390 & $+$0.103 [$-$0.04, 0.24] & $+$0.048 [$-$0.13, 0.23] \\
-H2 Crime Misclassification & 0.566 & 0.608 & $-$0.042 [$-$0.19, 0.09] & $+$0.028 [$-$0.07, 0.14] \\
-H5 Entity Fabrication      & 0.672 & 0.800 & $-$0.129 [$-$0.30, 0.01] & $-$0.022 [$-$0.16, 0.10] \\
-H6 Phantom Actors          & 0.700 & 0.668 & $+$0.032 [$-$0.10, 0.17] & $-$0.089 [$-$0.21, 0.03] \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\subsection{Reference conditioning closes most of the gap}
+\subsection{RQ3: Mitigation and generalization}
 \label{sec:mitigation}
 \label{sec:grounding}
 
-If the shortcut comes from the writer's style and base rate, two changes should
-reduce it. \emph{Prevalence balancing} reweights the training data so that
-every source has the same hallucination rate: positives from source $s$ get
-weight $0.5/p_s$ and negatives $0.5/(1-p_s)$, where $p_s$ is that source's
-training prevalence, so the base rate carries no signal. \emph{Reference
-conditioning} adds features comparing the report with the expert reference:
-the rates of report tokens absent from the reference and of reference tokens
-absent from the report, Jaccard overlap, reference coverage, length ratio and
-TF-IDF cosine. All variants use the same logistic regression and a
-training-only vocabulary (Table~\ref{tab:mitigation}).
+\paragraph{Reference conditioning improves transfer.} Adding ground-truth comparison features to TF-IDF raises fabrication AUC on unseen generators from 0.667 to 0.756 and binary AUC from 0.506 to 0.689, while AUC on seen generators changes little (0.793 to 0.804; Table~\ref{tab:mitigation}). The fabrication loss falls from 0.126 to 0.048 [0.039, 0.060] and the binary loss from 0.287 to 0.107. The grounded features alone lose almost nothing on fabrication (0.014) and reach binary AUC 0.710 on unseen generators, but they are weaker on omission and distortion (0.581 and 0.595).
 
-\begin{table}[t]
-\caption{Mitigation with the writer and its test videos both unseen in
-training (mean of three folds), all with a training-only vocabulary. Fabr.\
-std and held out: fabrication-axis AUC on the standard split and on the
-unseen writer. Drop: their difference. Omis., Dist., ANY: held-out AUC.
-Ratio: fabrication drop over the larger of the omission and distortion drops,
-with a video-clustered 95\% interval. +bal: prevalence balancing; +ref:
-reference conditioning.}
-\label{tab:mitigation}
-\centering\small
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lrrrrrrl}
-\toprule
- & \multicolumn{3}{c}{fabrication} & & & & \\
-\cmidrule(lr){2-4}
-Detector & std & held out & drop & omis. & dist. & ANY & ratio \\
-\midrule
-tfidf            & 0.876 & 0.668 & $-$0.209 & 0.785 & 0.710 & 0.506 & 2.38 [2.03, 2.83] \\
-tfidf +bal       & 0.840 & 0.674 & $-$0.167 & 0.785 & 0.710 & 0.530 & 2.05 [1.75, 2.43] \\
-ref only         & 0.769 & 0.668 & $-$0.101 & 0.581 & 0.595 & 0.710 & 1.92 [1.37, 2.70] \\
-tfidf +ref       & 0.880 & 0.756 & $-$0.124 & 0.806 & 0.714 & 0.689 & 1.44 [1.18, 1.78] \\
-tfidf +ref +bal  & 0.848 & 0.754 & $-$0.094 & 0.807 & 0.710 & 0.695 & 1.12 [0.92, 1.39] \\
-\bottomrule
-\end{tabular}}
-\end{table}
+\paragraph{Balancing changes the mixed score, not transfer.} Prevalence balancing lowers the mixing inflation on fabrication from 0.083 to 0.048, because it removes the prevalence signal that mixed scoring rewards. On fixed reports it barely changes the loss: 0.118 alone, and 0.050 combined with reference conditioning against 0.048 without. Its apparent benefit under the mixed comparison (0.209 to 0.166) is therefore a change in the mixed score. Thus, comparing reports with ground-truth annotations is what improves detection on unseen generators.
 
-The test holds out both the writer and its test videos, so neither is seen in
-training (Table~\ref{tab:mitigation}). Balancing alone narrows the fabrication
-gap from $0.209$ to $0.167$, but almost entirely by lowering the standard-split
-score ($0.876$ to $0.840$); held-out fabrication barely moves ($0.668$ to
-$0.674$). That is what a base-rate shortcut predicts: the cue inflated
-in-distribution scores without helping on an unseen writer. The rest of the gap
-comes from other writer-specific signals in the text, which
-a classifier recovers perfectly, and from the judge-pair effect of
-Section~\ref{sec:labeldesign}. Reference conditioning is what improves held-out
-detection: the
-reference-only detector loses $0.101$, and its binary AUC does not fall under shift ($0.684$ standard, $0.710$ held out), because overlap with the reference means the same thing
-whichever model wrote the report. On its own it is weak on omission
-($0.581$), and a cross-encoder entailment variant does not rescue it
-(Appendix~\ref{app:features}). Combining the reference with the lexical
-features keeps both strengths and raises held-out fabrication from $0.668$ to
-$0.756$; adding balancing leaves it unchanged ($0.754$) but removes the
-remaining inflation, giving the smallest loss, $0.094$, and the only ratio
-interval that includes one. Held-out AUC is at least TF-IDF's on every axis (fabrication $0.754$ against $0.668$, omission $0.807$ against $0.785$, binary $0.695$ against $0.506$), at a
-cost of $0.029$ on the standard split. When the test videos are shared with
-training through the other writers' reports, every detector loses less and the
-fix's loss falls to $0.060$ (Appendix~\ref{app:mitstrict}). On FaithBench
-\citep{bao2025faithbench}, where ten LLMs summarise the same 80 documents under
-expert labels and detectors are near chance even in distribution (TF-IDF
-$0.603$), every detector still loses on an unseen LLM with unseen documents,
-and reference conditioning cuts that loss from $0.028$ $[0.009, 0.049]$ to
-$0.009$ $[0.001, 0.018]$ (Appendix~\ref{app:faithbench}). Nor is the gain an artifact of the LLM judges' labels: scored against the
-human raters' consensus on the 130 validated reports, by detectors that saw
-neither the report's writer nor its video in training, the fix raises
-fabrication AUC from $0.594$ to $0.706$ (paired gain $0.112$ $[0.021, 0.197]$),
-with no significant change on omission (Appendix~\ref{app:humancheck}). The fix is cheap and needs only what
-forensic reporting already has, an independent reference. Binary detection on
-an unseen source nonetheless stays well below its in-distribution level, and
-remains the benchmark's open problem.
+\subsection{Human and cross-benchmark validation}
+\label{sec:validation}
 
-% =====================================================================
+\paragraph{Human consensus.} With neither evaluation videos nor target generators in training, fabrication AUC improves from 0.594 to 0.706 with reference conditioning and balancing (paired gain 0.112 [0.021, 0.197]; Table~\ref{tab:human_summary}), and to 0.701 with reference conditioning alone. Meanwhile, omission changes by $-0.018$ [$-0.071$, 0.021] and distortion by 0.044 [0.000, 0.080]. The fabrication improvement therefore holds against human, not only panel, labels, on the agreed subset. Binary AUC is omitted because only seven agreed negatives are available (Appendix~\ref{app:humancheck}).
+
+\paragraph{Video-based labels.} Two raters relabelled the 130 reports while watching the 62 clips, from workbooks that showed neither the UCA annotations, the generator nor any earlier label. For crime misclassification, missed crime and severity, the two raters agree with each other ($\kappa$ of 0.73, 0.47 and 0.58), and their consensus agrees with the earlier human consensus made against the UCA annotations (0.89, 0.77 and 0.87). For fabrication, the raters flag H1, H5 and H6 in 3.5\%, 1.9\% and 1.6\% of the reports on which they agree, where the panel flags 70.8\%, 73.1\% and 26.9\%, and the difference varies with the generator: for H1 it is 0.89 for Claude, 0.70 for Gemini and 0.35 for GPT. The video raters agree only weakly with each other on H1 and H5, so we draw no conclusion about fabrication from this round (Appendix~\ref{app:video}).
+
+\paragraph{RAGTruth.} RAGTruth has 17{,}790 responses from six generators with human span labels. The generator-only baseline reaches 69\% [62, 78] of TF-IDF's above-chance AUC on baseless information, the analogue of fabrication. Mixing inflates that AUC by 0.077 [0.053, 0.102], from 0.700 within generators to 0.777, close to the 0.083 in our corpus. The mixed comparison reports a loss of 0.061 [0.035, 0.088] on unseen generators, whereas on fixed responses the loss is $-0.016$ [$-0.039$, 0.007], and $-0.004$ [$-0.020$, 0.011] for conflicts (Appendix~\ref{app:ragtruth}). RAGTruth thus replicates the inflation and shows that fixed-test scoring can remove an apparent loss entirely. It shows no transfer loss; three of its six generators are Llama-2 variants, so a held-out generator keeps siblings in training, and its labels are human. On FaithBench, losses on fixed summaries are at most 0.019 for every detector, with intervals that include zero (Appendix~\ref{app:faithbench}).
+
+
+\FloatBarrier
 \section{Conclusion}
 
-Evaluating hallucination detectors on the models they were trained on cannot
-separate detecting hallucination from recognising the writer. Here the writer
-is trivially recoverable and stands in for much of what detectors appear to
-know, under panel labels, a fixed external judge and human labels alike. How
-much worse fabrication fares also depends on who labelled it, so labels need a
-held-out evaluation as much as detectors do. Conditioning on an independent
-reference improves detection on an unseen writer, and balancing base rates
-removes the in-distribution inflation; we recommend held-out-source splits and a text-blind base-rate
-control as standard practice for any detector trained on multi-model data.
+A large share of what hallucination detectors appear to achieve can be obtained from the identity of the generator alone, and scoring several generators together inflates fabrication AUC by about 0.08 in two corpora. When a detector that saw a generator and a detector that did not are scored on the same reports, three results remain in our corpus. First, detectors lose between 0.065 and 0.126 AUC on an unseen generator for every error type. Second, the additional loss on fabrication is confined to the lexical detector and is more than halved when one judge labels all generators. Third, comparing reports with ground-truth annotations reduces the fabrication loss from 0.126 to 0.048, and its gain holds against human consensus labels. We therefore recommend reporting a generator-only baseline, scoring seen and unseen generators on the same reports within each generator, using one judge for all generators where LLM judges are needed, and checking reports against ground-truth annotations where available.
 
 \section*{Limitations}
 
-\textbf{Three source LLMs.} Newer releases and open-weight models are not
-covered, intervals are conditional on these three, the encoder
-asymmetry depends on which one is held out, and three folds is thin evidence
-for model families in general.
+\textbf{Generator coverage.} Primary experiments involve three commercial generators, with confidence intervals conditional on them, and the unseen-generator analysis has only three folds. RAGTruth, with six generators and human labels, replicates the mixing inflation but shows no transfer loss, so the loss we measure may not extend beyond these generators or beyond LLM-judged labels. GPT differs from Claude and Gemini in length, truncation rate and fabrication prevalence at once, so these factors cannot be separated from generator identity here. The encoder effects vary by generator; newer and open-weight multimodal models remain untested.
 
-\textbf{Fabrication labels, not fabrication.} Raters agree least on these
-types, about half of the transfer asymmetry disappears with the judge held
-fixed, and it is absent on untruncated reports. The base-rate shortcut
-survives both a fixed judge and human labels.
+\textbf{Label validity.} Human agreement is particularly weak on fabrication, and the 130-report human subset has only seven agreed negatives, so binary AUC is not reported against human labels. Human annotators labelled reports against the UCA ground-truth annotations; consensus analyses select agreed cases. Alternative judges introduce their own labeling errors: Qwen's labels agree less well with human consensus than the panel's on four of six types, so label noise, and not only the removal of generator-specific judge pairs, could explain part of the smaller asymmetry under one judge. Video-based labels from two raters support the omission and distortion labels; on fabrication the two raters agree weakly with each other, so that round is not used to assess fabrication. Our findings concern detection of the available labels.
 
-\textbf{One video corpus.} RAGTruth shows the shortcut in human-labelled text
-from another domain, with a smaller asymmetry, but it is not a second video
-corpus.
+\textbf{Causal mechanisms and metrics.} Generator identity is predictive, but direct reliance on particular stylistic features is not isolated by controlled factual or stylistic edits. Fixed-test scoring removes test composition, but it averages three within-generator AUCs, and binary detection on Claude rests on 14 negative test reports. The human-label AUCs mix the three generators, because the agreed subset is too small to score each separately. Table~\ref{tab:baserate} uses a transductive vocabulary.
 
-\textbf{Detectors studied.} We test text-only and reference-conditioned
-detectors, not detectors that read a generator's internal states, so the size
-of the shortcut for white-box methods is not measured here. The mitigation
-needs a reference, which not every task has.
 
-\section*{Ethics Statement}
+\textbf{Scope.} RAGTruth and FaithBench offer textual corroboration, not a second video benchmark. White-box detectors that read the generator's internal states are not evaluated. Reference conditioning needs a trusted reference. It suits auditing settings where one exists, such as an analyst's description in forensic review, or the source document in summarization and retrieval-augmented generation, as in FaithBench; it does not apply where no reference is available.
 
-The corpus derives from a public surveillance benchmark of de-identified
-footage. We release it for auditing and detector development, not for
-automated legal or investigative decision-making: a system whose error rate
-depends on the source LLM, the prompting strategy and the event type does not
-meet the standard evidentiary use requires.
+\section*{Ethical Considerations}
 
-\paragraph{Use of AI assistants.} An AI assistant was used to assist in drafting and revising sections of this
-paper and in writing the analysis code, under the authors' direction. The
-authors designed the study, conducted the experiments, checked all outputs, and
-take full responsibility for the content.
+Surveillance footage may contain identifiable individuals and sensitive events. The evaluation artifact is intended for research, auditing and detector development, not automated investigative or legal decisions. Predictions are not a substitute for independent evidence verification and qualified human judgment.
+
+\paragraph{Use of AI assistants.} AI assistants supported manuscript drafting, revision and analysis-code development under the authors' direction. The authors designed the study and conducted the experiments, are responsible for verifying reported results, and take responsibility for the scientific content.
+
 
 \bibliography{refs}
-
-\onecolumn
+\clearpage
 \input{appendix}
-
 \end{document}
