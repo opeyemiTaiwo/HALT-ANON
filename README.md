@@ -2,7 +2,7 @@
 
 Anonymous artifact for a double-blind submission.
 
-**Paper:** *How Much of a Hallucination Detector's Score Is the Generator? Evaluating Detectors on Forensic Video Reports from Multiple LLMs*
+**Paper:** *Hallucination Detection Across LLMs and Prompting Strategies: An Evaluation on Forensic Video Reports*
 
 ## What this is
 

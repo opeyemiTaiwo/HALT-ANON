@@ -9,6 +9,7 @@ Each instance $(v,m,\tau)$ consists of a video $v$, generator $m$ (the LLM that 
 
 The corpus of \citet{adeniran2026beyond} contains 19{,}361 reports on 807 UCF-Crime videos \citep{sultani2018real} with UCA ground-truth annotations \citep{yuan2024towards} (Figure~\ref{fig:method}, left). Claude Opus 4.7, GPT-5.5 and Gemini 3.1 Pro generated reports for each video under eight prompting strategies: four single-turn (zero-shot, chain-of-thought, meta-prompting and self-consistency) and four multi-turn (sequential, ReAct, least-to-most and iterative refinement), giving 24 generator--strategy combinations (seven calls failed). Each was its provider's flagship multimodal model when the corpus was generated, and the three come from different developers. The crossed design controls the input when comparing generators.\looseness=1
 
+\vspace*{\fill}
 \subsection{Annotation and reliability}
 \label{sec:labels}
 \label{sec:protocol}
