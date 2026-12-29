@@ -13,20 +13,215 @@ that saw a generator minus that of the model that did not, on the same reports.
 Appendix~\ref{app:fixedtest} gives it for every detector, beside the
 \emph{mixed comparison}: an AUC on the standard split, mixed over the three
 generators, minus a within-generator AUC on an unseen generator. The mixed
-comparison includes test composition (Table~\ref{tab:fixedfull}), so its values
+comparison includes test composition (Table~\ref{tab:fixedmixed}), so its values
 are larger than the fixed-test losses.
+
+\paragraph{Guide.} The appendices follow the order in which the main text first refers to them: Appendix~\ref{app:fixedjudge}, one judge for all generators; Appendix~\ref{app:strategy}, prompting strategies; Appendix~\ref{app:split}, the exact split of the mixing inflation; Appendix~\ref{app:fixedtest}, fixed-test results for every detector; Appendix~\ref{app:repro}, reproducibility settings; Appendix~\ref{app:ragtruth}, RAGTruth; Appendix~\ref{app:faithbench}, FaithBench; Appendix~\ref{app:robust}, robustness checks; Appendix~\ref{app:confound}, the judge pairs; Appendix~\ref{app:divergence}, single features against panel and human labels; Appendix~\ref{app:humancheck}, the mitigation against human labels; Appendix~\ref{app:video}, video-based labels; Appendix~\ref{app:example}, a worked example; Appendix~\ref{app:xgen}, older generator versions. Each appendix opens with a sentence that names the section it supports and its tables.
+
+\section{One Judge for All Generators}
+\label{app:fixedjudge}
+
+This appendix supports Section~\ref{sec:confound}: Table~\ref{tab:qwendet} gives the losses under each labelling and Table~\ref{tab:qwenagree} the agreement of the single judge with human labels.
+
+\paragraph{A single external judge.} Qwen3.8-27B, run 4-bit with the panel's
+rubric, labelled a crossed sample: for each of the 807 videos one prompting
+strategy (balanced across the eight) and the reports of all three generators,
+2{,}419 reports, plus the 130 human-validated reports. It was run twice: once
+with the panel's $1{,}500$- and $3{,}000$-character limits on the annotation and
+the report (\emph{capped}), and once without them (\emph{full}), where a
+memory guard of $48{,}000$ characters still cuts 31 very long reports. TF-IDF,
+with its vocabulary fitted on training text, was then trained and tested on the
+crossed sample with Qwen's labels and with the released panel labels for the
+identical reports, under five-fold cross-validation grouped by video. In each
+fold the seen model is trained on the training-fold reports of all three
+generators and the unseen model on those of the other two, and both score the
+unseen generator's test-fold reports. Table~\ref{tab:qwendet} gives the result.
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrlr}
+\toprule
+Labels & Axis & mixed & seen & unseen & loss (seen $-$ unseen) & mixed comparison \\
+\midrule
+\multirow{3}{*}{Qwen, full reports} & fabrication & 0.828 & 0.755 & 0.652 & 0.103 [0.087, 0.118] & 0.176 \\
+ & omission & 0.850 & 0.844 & 0.777 & 0.067 [0.056, 0.079] & 0.073 \\
+ & distortion & 0.841 & 0.828 & 0.750 & 0.078 [0.068, 0.087] & 0.090 \\
+\midrule
+\multirow{3}{*}{Qwen, capped reports} & fabrication & 0.820 & 0.751 & 0.651 & 0.100 [0.085, 0.114] & 0.169 \\
+ & omission & 0.844 & 0.838 & 0.741 & 0.097 [0.082, 0.112] & 0.103 \\
+ & distortion & 0.828 & 0.815 & 0.724 & 0.091 [0.079, 0.102] & 0.104 \\
+\midrule
+\multirow{3}{*}{Panel (released)} & fabrication & 0.877 & 0.788 & 0.623 & 0.164 [0.142, 0.183] & 0.254 \\
+ & omission & 0.844 & 0.841 & 0.753 & 0.088 [0.074, 0.101] & 0.091 \\
+ & distortion & 0.787 & 0.770 & 0.681 & 0.089 [0.075, 0.102] & 0.106 \\
+\bottomrule
+\end{tabular}
+\caption{The same 2{,}419 reports and folds under three labellings. Fixed-test
+ratios: $1.33$ $[1.11, 1.56]$ for Qwen on full reports, $1.02$ $[0.84, 1.20]$ on
+capped reports and $1.85$ $[1.51, 2.09]$ for the panel; the fabrication loss
+minus the mean of the other two is $0.031$ $[0.016, 0.046]$, $0.006$
+$[-0.010, 0.022]$ and $0.076$ $[0.053, 0.097]$. Under the mixed comparison the
+ratios are $1.95$ $[1.72, 2.24]$, $1.62$ $[1.37, 1.80]$ and $2.41$
+$[2.07, 2.78]$.}
+\label{tab:qwendet}
+\end{table*}
+
+\begin{table*}[t]
+\centering\footnotesize
+\begin{tabular}{lrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{$\kappa$ Qwen vs.\ human} & & \\
+\cmidrule(lr){3-4}
+Type & $n$ & full & capped & $\kappa$ panel vs.\ human & $\kappa$ Qwen (full) vs.\ panel \\
+\midrule
+H1 & 62  & 0.335 & 0.313 & 0.173 & 0.344 \\
+H2 & 99  & 0.553 & 0.474 & 0.631 & 0.488 \\
+H3 & 110 & 0.584 & 0.451 & 0.495 & 0.631 \\
+H4 & 103 & 0.472 & 0.369 & 0.622 & 0.487 \\
+H5 & 64  & 0.089 & 0.032 & 0.564 & 0.463 \\
+H6 & 84  & 0.388 & 0.272 & 0.588 & 0.524 \\
+\bottomrule
+\end{tabular}
+\caption{Agreement of Qwen and of the released panel labels with the human
+consensus (rater-agreed reports), and of Qwen with the panel on the crossed
+sample. Reading the full report raises Qwen's agreement with the human
+consensus on every type; it remains near zero on H5.}
+\label{tab:qwenagree}
+\end{table*}
+
+Generator rates on the crossed sample (fabrication, omission, distortion, \%):
+under Qwen with full reports, Claude 62.1, 43.5, 43.9; GPT 23.9, 63.3, 47.8;
+Gemini 59.9, 47.1, 40.0. Under the panel, Claude 72.2, 36.9, 23.3; GPT 23.3,
+47.1, 28.3; Gemini 61.7, 45.6, 30.4. Under Qwen's full-report labels the
+generator-only baseline reaches $56\%$, $64\%$ and $53\%$ of TF-IDF's
+above-chance AUC on H1, H5 and H6, against $20\%$, $20\%$ and $22\%$ on H2, H3
+and H4. The Claude--Gemini difference in fabrication rate shrinks from 0.105 [0.075, 0.134] under the panel to 0.022 [$-0.008$, 0.053] under Qwen.
+
+\section{Prompting Strategies Under Fixed-Test Scoring}
+\label{app:strategy}
+
+This appendix supports Section~\ref{sec:shortcut}: Table~\ref{tab:strategyfixed} gives fixed-test scoring across the eight prompting strategies and Table~\ref{tab:strategyper} the loss for each strategy.
+
+We apply fixed-test scoring to the prompting strategy exactly as to the generator. All models score the 3{,}046 reports of the 127 test videos. The \emph{seen} model is trained on the training videos of all eight strategies; for each strategy, the \emph{unseen} model is trained on the other seven. Each AUC is computed within the strategy and averaged over the eight. Table~\ref{tab:strategyfixed} gives the result for TF-IDF, alone and with reference conditioning. This analysis was run separately from that of Appendix~\ref{app:fixedtest}, so its mixed omission AUC differs from Table~\ref{tab:fixedscores} in the third decimal (0.855 against 0.854).
+
+Mixing the eight strategies inflates the scores less than mixing the three generators on fabrication, and as much or more on omission and distortion: the generator inflation minus the strategy inflation is 0.059 [0.047, 0.072] on fabrication, $-0.010$ [$-0.016$, $-0.003$] on omission and $-0.003$ [$-0.009$, 0.004] on distortion. Inside one generator the strategy inflation is several times larger than over all reports (Appendix~\ref{app:split}).
+
+An unseen strategy costs 0.011 on fabrication, 0.022 on omission and 0.047 on distortion. A seen model subsampled to the unseen model's training size gives the same losses within 0.002, so training-set size is not the cause. Within generator--strategy groups the loss is about 0.01, and its interval includes zero for omission and distortion, so an unseen strategy mainly disturbs how reports rank across generators. Reference conditioning, which reduces the fabrication loss on an unseen generator from 0.126 to 0.048, leaves the strategy losses unchanged. Training on single-turn strategies and testing on multi-turn ones, or the reverse, gives losses of the same order, the largest on distortion.
+
+The loss is concentrated in two strategies (Table~\ref{tab:strategyper}): chain-of-thought and iterative refinement lose 0.132 and 0.151 on distortion, whereas no other strategy loses more than 0.039 in any category.
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+Detector & Quantity & fabrication & omission & distortion \\
+\midrule
+\multirow{11}{*}{TF-IDF}
+ & mixed AUC & 0.876 [0.865, 0.887] & 0.855 [0.823, 0.882] & 0.797 [0.773, 0.820] \\
+ & within generator & 0.793 [0.775, 0.810] & 0.850 [0.820, 0.878] & 0.782 [0.757, 0.806] \\
+ & within strategy (seen) & 0.853 [0.839, 0.866] & 0.841 [0.806, 0.872] & 0.779 [0.756, 0.803] \\
+ & within strategy (unseen) & 0.842 [0.828, 0.855] & 0.819 [0.780, 0.853] & 0.732 [0.707, 0.758] \\
+ & inflation, generator & 0.083 [0.072, 0.096] & 0.004 [0.001, 0.008] & 0.016 [0.010, 0.022] \\
+ & inflation, strategy & 0.024 [0.020, 0.028] & 0.014 [0.009, 0.020] & 0.018 [0.013, 0.023] \\
+ & loss, unseen strategy & 0.011 [0.008, 0.013] & 0.022 [0.015, 0.031] & 0.047 [0.040, 0.054] \\
+ & \quad size-matched & 0.010 [0.007, 0.012] & 0.021 [0.014, 0.030] & 0.045 [0.038, 0.053] \\
+ & \quad within generator--strategy groups & 0.012 [0.007, 0.017] & 0.015 [$-$0.002, 0.030] & 0.009 [$-$0.005, 0.023] \\
+ & loss, single-turn $\rightarrow$ multi-turn & 0.013 [0.009, 0.017] & 0.017 [0.006, 0.030] & 0.057 [0.043, 0.072] \\
+ & loss, multi-turn $\rightarrow$ single-turn & 0.018 [0.009, 0.028] & 0.041 [0.025, 0.061] & 0.067 [0.050, 0.083] \\
+\midrule
+\multirow{6}{*}{TF-IDF +ref}
+ & mixed AUC & 0.880 [0.870, 0.891] & 0.857 [0.827, 0.885] & 0.801 [0.779, 0.823] \\
+ & within strategy (seen) & 0.858 [0.845, 0.870] & 0.845 [0.811, 0.875] & 0.784 [0.761, 0.807] \\
+ & inflation, strategy & 0.022 [0.018, 0.027] & 0.013 [0.007, 0.019] & 0.017 [0.012, 0.022] \\
+ & loss, unseen strategy & 0.010 [0.007, 0.012] & 0.019 [0.012, 0.026] & 0.045 [0.038, 0.053] \\
+ & loss, single-turn $\rightarrow$ multi-turn & 0.013 [0.009, 0.017] & 0.016 [0.003, 0.028] & 0.051 [0.037, 0.066] \\
+ & loss, multi-turn $\rightarrow$ single-turn & 0.029 [0.019, 0.041] & 0.042 [0.024, 0.061] & 0.068 [0.051, 0.085] \\
+\bottomrule
+\end{tabular}
+\caption{Fixed-test scoring across the eight prompting strategies, with video-clustered 95\% intervals. Seen: trained on all eight strategies. Unseen: trained without the strategy of the scored reports. Losses are seen minus unseen on the same reports. Single-turn $\rightarrow$ multi-turn: the unseen model is trained on the four single-turn strategies and scored on the four multi-turn ones. +ref: reference conditioning.}
+\label{tab:strategyfixed}
+\end{table*}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrr}
+\toprule
+Strategy & fabr. & omis. & dist. \\
+\midrule
+Zero-shot & $-$0.002 & 0.023 & 0.003 \\
+Chain-of-thought & 0.002 & 0.034 & 0.132 \\
+Meta-prompting & 0.012 & 0.024 & 0.014 \\
+Self-consistency & 0.025 & 0.006 & 0.039 \\
+\midrule
+Sequential & 0.004 & $-$0.008 & 0.004 \\
+ReAct & 0.007 & 0.024 & 0.015 \\
+Least-to-most & 0.007 & 0.003 & 0.017 \\
+Iterative refinement & 0.030 & 0.069 & 0.151 \\
+\bottomrule
+\end{tabular}
+\caption{TF-IDF loss on each strategy when it is unseen (seen minus unseen AUC on the same reports; about 381 test reports per strategy). The first four strategies are single-turn and the last four multi-turn.}
+\label{tab:strategyper}
+\end{table}
+
+\section{Exact Split of the Mixed AUC}
+\label{app:split}
+
+This appendix derives the split of the mixing inflation used in Sections~\ref{sec:splits} and~\ref{sec:shortcut}, and gives its values in Table~\ref{tab:split}.
+
+Let the test reports carry a group label (the generator, or the prompting strategy). An AUC is the share of positive--negative pairs that the detector orders correctly, ties counted as one half. Every such pair is either a \emph{within} pair, both reports from one group, or a \emph{between} pair. Let $W$ be the share of between pairs, $A_{\mathrm{b}}$ the AUC over between pairs, $A_{\mathrm{w}}$ the AUC over within pairs, and $\bar{A}$ the unweighted mean of the per-group AUCs. Then the mixed AUC is $(1-W)A_{\mathrm{w}}+WA_{\mathrm{b}}$, and
+\[
+\underbrace{\text{mixed}-\bar{A}}_{\text{inflation}}=\underbrace{W\,(A_{\mathrm{b}}-A_{\mathrm{w}})}_{\text{between term}}+\underbrace{(A_{\mathrm{w}}-\bar{A})}_{\text{weighting term}} .
+\]
+The identity is exact. The between term is what the detector gains by ordering reports of different groups correctly, which a text-blind predictor of the group prevalence also achieves. The weighting term arises only because the mixed AUC weights each group by its number of pairs, whereas $\bar{A}$ weights groups equally. The released function \texttt{fixed\_test\_scoring.py} computes both terms from labels, scores and group labels.
+
+Table~\ref{tab:split} applies the split to the seen TF-IDF model. For the generator, the between term exceeds the inflation, because pair weighting works in the opposite direction. For the strategy inside a generator, we apply the split to each generator's reports separately and average the three; nearly all of that inflation is a between term. With reference conditioning the generator terms are 0.094 [0.081, 0.108] and $-0.018$, and the strategy terms inside a generator are 0.069 [0.060, 0.078] and 0.014.
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccc}
+\toprule
+Group & Quantity & fabrication & omission & distortion \\
+\midrule
+\multirow{3}{*}{Generator}
+ & inflation & 0.083 [0.072, 0.096] & 0.004 [0.001, 0.008] & 0.016 [0.010, 0.022] \\
+ & between term & 0.103 [0.089, 0.118] & 0.003 [0.000, 0.007] & 0.012 [0.007, 0.016] \\
+ & weighting term & $-$0.020 [$-$0.027, $-$0.014] & 0.001 [0.000, 0.002] & 0.004 [0.001, 0.007] \\
+\midrule
+\multirow{3}{*}{Strategy, all reports}
+ & inflation & 0.024 [0.020, 0.028] & 0.014 [0.009, 0.020] & 0.018 [0.013, 0.023] \\
+ & between term & 0.020 [0.016, 0.023] & 0.013 [0.008, 0.018] & 0.017 [0.013, 0.021] \\
+ & weighting term & 0.004 [0.002, 0.006] & 0.001 [0.000, 0.003] & 0.001 [$-$0.001, 0.004] \\
+\midrule
+\multirow{5}{*}{Strategy, inside a generator}
+ & AUC within generator & 0.793 [0.775, 0.810] & 0.850 [0.820, 0.878] & 0.782 [0.757, 0.806] \\
+ & AUC within generator and strategy & 0.705 [0.682, 0.732] & 0.795 [0.754, 0.828] & 0.716 [0.686, 0.748] \\
+ & inflation & 0.088 [0.072, 0.100] & 0.056 [0.043, 0.071] & 0.066 [0.053, 0.080] \\
+ & between term & 0.077 [0.068, 0.087] & 0.046 [0.033, 0.060] & 0.064 [0.054, 0.073] \\
+ & weighting term & 0.011 [$-$0.001, 0.018] & 0.010 [0.003, 0.018] & 0.003 [$-$0.008, 0.014] \\
+\bottomrule
+\end{tabular}}
+\caption{Exact split of the mixing inflation for the seen TF-IDF model on the 3{,}046 test reports, with video-clustered 95\% intervals. Category values are means over the error types of the category, so each inflation equals the sum of its two terms. The share of between pairs is 0.67 to 0.73 for the generator and 0.88 to 0.89 for the strategy. Generator--strategy groups hold about 127 reports; groups with one class are skipped (3 of 24 for H1 and H5, 2 for H6, 1 for H2).}
+\label{tab:split}
+\end{table*}
 
 \section{Fixed-Test Scoring, All Detectors}
 \label{app:fixedtest}
 
-Table~\ref{tab:fixedscores} gives the three AUCs behind every loss, and
-Table~\ref{tab:fixedfull} the losses under both comparisons. For the linear
+This appendix supports Sections~\ref{sec:shortcut} and~\ref{sec:mitigation} with the fixed-test results of every detector.
+
+Table~\ref{tab:fixedscores} gives the three AUCs behind every loss,
+Table~\ref{tab:fixedfull} the fixed-test losses, and Table~\ref{tab:fixedmixed} the mixing inflation with the mixed comparison. For the linear
 detectors, the seen model is trained on the training videos of all three
 generators (13{,}507 reports) and the unseen model on those of the other two
 (9{,}003 to 9{,}008 reports); both are scored on the held-out generator's
 reports for the 127 test videos (1{,}014 to 1{,}016 reports). For the encoders,
-the seen model is the standard-split model and the unseen model is the
-strict-split model for that generator, scored on the same test reports.
+the seen model is trained on the training videos of all three generators and
+the unseen model on those of the other two, scored on the same test reports.
 Intervals are from 1{,}000 resamples of videos.
 
 \begin{table*}[t]
@@ -55,31 +250,44 @@ generators. DeBERTa is the mean of three seeds and ModernBERT of two.}
 
 \begin{table*}[t]
 \centering\footnotesize
-\setlength{\tabcolsep}{3pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llllllrrl}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lllll}
 \toprule
- & \multicolumn{4}{c}{fixed-test loss (seen $-$ unseen)} & mixing inflation & \multicolumn{3}{c}{mixed comparison} \\
-\cmidrule(lr){2-5}\cmidrule(lr){6-6}\cmidrule(lr){7-9}
-Detector & fabr. & omis. & dist. & ratio & fabr. & fabr. & omis. & ratio \\
+Detector & fabrication & omission & distortion & ratio \\
 \midrule
-TF-IDF & 0.126 [0.113, 0.141] & 0.065 [0.053, 0.079] & 0.072 [0.060, 0.085] & 1.75 [1.46, 2.08] & 0.083 [0.072, 0.096] & 0.209 & 0.069 & 2.38 [2.03, 2.81] \\
-TF-IDF +bal & 0.118 [0.105, 0.132] & 0.065 [0.054, 0.079] & 0.074 [0.062, 0.086] & 1.61 [1.35, 1.90] & 0.048 [0.041, 0.056] & 0.166 & 0.070 & 2.05 [1.74, 2.42] \\
-grounded & 0.014 [0.004, 0.023] & 0.060 [0.042, 0.076] & 0.018 [0.007, 0.028] & 0.23 [0.08, 0.44] & 0.087 [0.077, 0.098] & 0.101 & 0.052 & 1.94 [1.39, 2.75] \\
-TF-IDF +ref & 0.048 [0.039, 0.060] & 0.048 [0.037, 0.061] & 0.072 [0.060, 0.084] & 0.68 [0.52, 0.87] & 0.076 [0.064, 0.089] & 0.124 & 0.052 & 1.43 [1.18, 1.77] \\
-TF-IDF +ref +bal & 0.050 [0.041, 0.060] & 0.046 [0.035, 0.059] & 0.076 [0.064, 0.088] & 0.66 [0.52, 0.84] & 0.044 [0.037, 0.052] & 0.094 & 0.050 & 1.12 [0.93, 1.37] \\
-DeBERTa-v3, 512 & 0.085 [0.073, 0.096] & 0.073 [0.059, 0.089] & 0.086 [0.075, 0.098] & 0.98 [0.82, 1.15] & 0.077 & 0.161 & 0.076 & 1.71 [1.46, 2.01] \\
-ModernBERT, 1{,}280 & 0.111 [0.097, 0.126] & 0.079 [0.065, 0.094] & 0.096 [0.081, 0.111] & 1.16 [0.97, 1.38] & 0.089 & 0.200 & 0.085 & 1.80 [1.56, 2.12] \\
+TF-IDF & 0.126 [0.113, 0.141] & 0.065 [0.053, 0.079] & 0.072 [0.060, 0.085] & 1.75 [1.46, 2.08] \\
+TF-IDF +bal & 0.118 [0.105, 0.132] & 0.065 [0.054, 0.079] & 0.074 [0.062, 0.086] & 1.61 [1.35, 1.90] \\
+grounded & 0.014 [0.004, 0.023] & 0.060 [0.042, 0.076] & 0.018 [0.007, 0.028] & 0.23 [0.08, 0.44] \\
+TF-IDF +ref & 0.048 [0.039, 0.060] & 0.048 [0.037, 0.061] & 0.072 [0.060, 0.084] & 0.68 [0.52, 0.87] \\
+TF-IDF +ref +bal & 0.050 [0.041, 0.060] & 0.046 [0.035, 0.059] & 0.076 [0.064, 0.088] & 0.66 [0.52, 0.84] \\
+DeBERTa-v3, 512 & 0.085 [0.073, 0.096] & 0.073 [0.059, 0.089] & 0.086 [0.075, 0.098] & 0.98 [0.82, 1.15] \\
+ModernBERT, 1{,}280 & 0.111 [0.097, 0.126] & 0.079 [0.065, 0.094] & 0.096 [0.081, 0.111] & 1.16 [0.97, 1.38] \\
 \bottomrule
-\end{tabular}}
-\caption{Losses on an unseen generator under both comparisons, with
-video-clustered 95\% intervals. Mixing inflation: mixed minus seen AUC on
-fabrication (point estimates for the encoders). Mixed comparison: mixed AUC
-minus unseen AUC, which is the fixed-test loss plus the mixing inflation. Ratios
-divide the fabrication loss by the larger of the omission and distortion
-losses. Mixing inflation is at most 0.006 for omission and 0.023 for distortion
-in every row except the grounded features on omission ($-0.007$).}
+\end{tabular}
+\caption{Fixed-test loss on an unseen generator (seen minus unseen AUC on the same reports), with video-clustered 95\% intervals. The ratio divides the fabrication loss by the larger of the omission and distortion losses.}
 \label{tab:fixedfull}
+\end{table*}
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llrrl}
+\toprule
+ & mixing inflation & \multicolumn{3}{c}{mixed comparison} \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-5}
+Detector & fabrication & fabrication & omission & ratio \\
+\midrule
+TF-IDF & 0.083 [0.072, 0.096] & 0.209 & 0.069 & 2.38 [2.03, 2.81] \\
+TF-IDF +bal & 0.048 [0.041, 0.056] & 0.166 & 0.070 & 2.05 [1.74, 2.42] \\
+grounded & 0.087 [0.077, 0.098] & 0.101 & 0.052 & 1.94 [1.39, 2.75] \\
+TF-IDF +ref & 0.076 [0.064, 0.089] & 0.124 & 0.052 & 1.43 [1.18, 1.77] \\
+TF-IDF +ref +bal & 0.044 [0.037, 0.052] & 0.094 & 0.050 & 1.12 [0.93, 1.37] \\
+DeBERTa-v3, 512 & 0.077 & 0.161 & 0.076 & 1.71 [1.46, 2.01] \\
+ModernBERT, 1{,}280 & 0.089 & 0.200 & 0.085 & 1.80 [1.56, 2.12] \\
+\bottomrule
+\end{tabular}
+\caption{Mixing inflation and the mixed comparison. Mixing inflation: mixed minus seen AUC on fabrication (point estimates for the encoders). Mixed comparison: mixed AUC minus unseen AUC, which is the fixed-test loss plus the mixing inflation. Mixing inflation is at most 0.006 for omission and 0.023 for distortion in every row except the grounded features on omission ($-0.007$).}
+\label{tab:fixedmixed}
 \end{table*}
 
 \paragraph{Training-set size.} The seen model has half again as many training
@@ -88,6 +296,27 @@ unseen model's size gives TF-IDF losses of $0.123$ $[0.109, 0.138]$,
 $0.064$ $[0.052, 0.079]$ and $0.071$ $[0.059, 0.083]$ and a ratio of $1.74$
 $[1.44, 2.09]$, and for TF-IDF with reference conditioning $0.044$
 $[0.034, 0.056]$, $0.048$ $[0.036, 0.062]$ and $0.070$ $[0.058, 0.083]$.
+
+\paragraph{Binary detection.} Table~\ref{tab:fixedanymean} gives the binary (\textsc{any}) AUC averaged over the three generators. These values are kept out of the main text because the Claude fold has only 14 negative test reports.
+
+\begin{table}[t]
+\centering\footnotesize
+\begin{tabular}{lrr}
+\toprule
+Detector & seen & unseen \\
+\midrule
+TF-IDF            & 0.793 & 0.506 \\
+TF-IDF +bal       & 0.797 & 0.530 \\
+grounded          & 0.698 & 0.710 \\
+TF-IDF +ref       & 0.796 & 0.689 \\
+TF-IDF +ref +bal  & 0.798 & 0.696 \\
+DeBERTa-v3, 512     & 0.829 & 0.657 \\
+ModernBERT, 1{,}280 & 0.798 & 0.655 \\
+\bottomrule
+\end{tabular}
+\caption{Binary (\textsc{any}) AUC within generator, mean of three generators, for the model that saw the generator and the model that did not.}
+\label{tab:fixedanymean}
+\end{table}
 
 \paragraph{Binary detection per generator.} Table~\ref{tab:fixedany} gives the
 binary AUC within each generator. Nearly every Claude report carries some
@@ -153,387 +382,55 @@ saved for every detector.}
 \label{tab:fixedpergen}
 \end{table*}
 
-\paragraph{The mixed comparison, as previously reported.}
-Table~\ref{tab:familiesmixed} gives the mixed comparison with videos shared
-between training and test (held-out generator, LOSO). The prompted Qwen
-detector is not trained on these labels, so no generator is seen or unseen for
-it; its nonzero drops arise only because the standard AUC mixes generators and
-the held-out AUC does not.
+\paragraph{The prompted detector.}
+Zero-shot Qwen3.8-27B is not trained on these labels, so no generator is seen
+or unseen for it and fixed-test scoring gives no loss. Its within-generator
+AUC, the mean of the three generators, is 0.677 for fabrication, 0.839 for
+omission and 0.820 for distortion. Its mixed AUC is higher by 0.089, 0.005 and
+0.020. That difference is mixing inflation alone: comparing a mixed AUC with a
+within-generator AUC would assign this untrained detector a fabrication loss
+of 0.089.
 
-\begin{table*}[t]
-\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrrrrrrr}
-\toprule
- & \multicolumn{3}{c}{drop by axis} & & \multicolumn{2}{c}{ANY} & \\
-\cmidrule(lr){2-4}\cmidrule(lr){6-7}
-Detector & fabr. & omis. & dist. & \textsc{macro} & standard & LOSO & ratio \\
-\midrule
-TF-IDF (linear)      & $-$0.191 & $-$0.061 & $-$0.054 & $-$0.123 & 0.820 & 0.566 & 3.1$\times$ \\
-DeBERTa-v3, 512     & $-$0.104 & $-$0.035 & $-$0.043 & $-$0.072 & 0.861 & 0.729 & 2.4$\times$ \\
-ModernBERT, 1{,}280 & $-$0.163 & $-$0.089 & $-$0.097 & $-$0.129 & 0.833 & 0.644 & 1.7$\times$ \\
-ModernBERT, 2{,}048 & $-$0.145 & $-$0.079 & $-$0.105 & $-$0.120 & 0.832 & 0.642 & 1.4$\times$ \\
-\midrule
-Qwen3.8-27B, prompted & $-$0.089 & $-$0.005 & $-$0.020 & $-$0.052 & n/a & n/a & 4.5$\times$ \\
-\bottomrule
-\end{tabular}
-\caption{Mixed comparison: held-out-generator (LOSO) AUC minus standard-split
-AUC, by axis, with a transductive vocabulary for TF-IDF. These drops include
-test composition. The prompted detector emits hard verdicts, and its binary
-column is omitted because it flags most reports.}
-\label{tab:familiesmixed}
-\end{table*}
+\section{Reproducibility Details}
+\label{app:repro}
 
+This appendix gives the settings needed to reproduce the detectors of Section~\ref{sec:baselines}.
 
-\section{Held-Out-Strategy Results}
-\label{app:strategy}
-Table~\ref{tab:strategy} trains each detector on the four single-turn strategies and tests it on the four multi-turn ones, with disjoint videos. For TF-IDF the macro AUC is 0.837, against 0.846 on the standard split, so an unseen strategy costs little.
-
-\begin{table*}[t]
-\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrrrrrrrrr}
-\toprule
-Features & H1 & H2 & H3 & H4 & H5 & H6 & ANY & \textsc{macro} & \textsc{macro-hq} \\
-\midrule
-surface             & 0.809 & 0.601 & 0.547 & 0.500 & 0.800 & 0.736 & 0.732 & 0.665 & 0.637 \\
-surface-noid        & 0.794 & 0.593 & 0.555 & 0.534 & 0.790 & 0.719 & 0.703 & 0.664 & 0.638 \\
-TF-IDF               & 0.868 & 0.753 & 0.859 & 0.832 & 0.873 & 0.839 & 0.808 & 0.837 & 0.831 \\
-embed               & 0.745 & 0.681 & 0.617 & 0.730 & 0.632 & 0.624 & 0.633 & 0.671 & 0.657 \\
-grounded            & 0.837 & 0.690 & 0.602 & 0.358 & 0.821 & 0.769 & 0.746 & 0.679 & 0.648 \\
-\midrule
-DeBERTa-v3, 512     & 0.842 & 0.816 & 0.871 & 0.879 & 0.870 & 0.876 & 0.810 & 0.859 & 0.862 \\
-ModernBERT, 1{,}280 & 0.826 & 0.777 & 0.844 & 0.863 & 0.857 & 0.873 & 0.787 & 0.840 & 0.843 \\
-ModernBERT, 2{,}048 & 0.828 & 0.786 & 0.853 & 0.873 & 0.854 & 0.871 & 0.785 & 0.844 & 0.847 \\
-\bottomrule
-\end{tabular}
-\caption{Held-out-strategy split: train on the four single-turn strategies,
-test on the four multi-turn ones. Compare the macro column against the standard
-split (Table~\ref{tab:noid}) and against leave-one-source-out
-(Table~\ref{tab:familiesmixed}).}
-\label{tab:strategy}
-\end{table*}
-
-\section{Same-Source Baselines and the Identity Ablation}
-\label{app:baselines}
-Table~\ref{tab:noid} compares the surface feature sets and TF-IDF on the standard, held-out-strategy and held-out-generator splits, with and without the generator and strategy identity indicators.
+Table~\ref{tab:repro} lists the settings of every detector, the splits and the statistical procedure. The code and all outputs are in the released artifact.
 
 \begin{table*}[t]
 \centering\footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{llrrrrrrrr}
+\begin{tabular}{p{0.2\textwidth}p{0.74\textwidth}}
 \toprule
-Features & Split & H1 & H2 & H3 & H4 & H5 & H6 & ANY & \textsc{macro-hq} \\
-\midrule
-\multirow{3}{*}{surface}
- & standard          & 0.858 & 0.690 & 0.646 & 0.653 & 0.865 & 0.772 & 0.765 & 0.725 \\
- & held-out strategy & 0.809 & 0.601 & 0.547 & 0.500 & 0.800 & 0.736 & 0.732 & 0.637 \\
- & held-out gen.\ (Gemini) & 0.628 & 0.646 & 0.506 & 0.443 & 0.559 & 0.564 & 0.583 & 0.544 \\
-\midrule
-\multirow{3}{*}{surface-noid}
- & standard          & 0.811 & 0.667 & 0.576 & 0.636 & 0.830 & 0.738 & 0.720 & 0.689 \\
- & held-out strategy & 0.794 & 0.593 & 0.555 & 0.534 & 0.790 & 0.719 & 0.703 & 0.638 \\
- & held-out gen.\ (Gemini) & 0.603 & 0.614 & 0.470 & 0.538 & 0.567 & 0.632 & 0.582 & 0.564 \\
-\midrule
-\multirow{3}{*}{TF-IDF}
- & standard          & 0.882 & 0.773 & 0.854 & 0.822 & 0.888 & 0.859 & 0.820 & 0.839 \\
- & held-out strategy & 0.868 & 0.753 & 0.859 & 0.832 & 0.873 & 0.839 & 0.808 & 0.831 \\
- & held-out gen.\ (Gemini) & 0.630 & 0.727 & 0.795 & 0.715 & 0.621 & 0.720 & 0.613 & 0.716 \\
+Linear & scikit-learn logistic regression, balanced class weights, L2, $C=1$,
+lbfgs, 2{,}000 iterations; TF-IDF word 1--2 grams, 20{,}000 features,
+min\_df 5, sublinear tf. Deterministic given the split. \\
+Encoders & DeBERTa-v3-base (512 tokens) and ModernBERT-base (1{,}280
+tokens); report and ground-truth annotation as a sentence pair truncated to the maximum
+length; shared encoder with six per-type heads and one binary head; BCE with
+positive weights matching the linear class weights; AdamW, learning rate
+$2\times10^{-5}$, batch 8, 2 epochs, linear schedule with $6\%$ warm-up;
+bf16 where supported. The final checkpoint is evaluated; no validation-based
+selection. Seeds 42, 43, 44 for DeBERTa; 42 and 43 for ModernBERT (1{,}280). \\
+Prompted & Qwen3.8-27B, 4-bit NF4, greedy decoding, 64 new tokens, the panel
+rubric, ground-truth annotation capped at 1{,}500 and report at 3{,}000 characters. \\
+Splits & Standard: 563 / 117 / 127 videos, all 24 reports of a video in one
+partition, seed 42. Unseen generator: train on two generators' training videos
+and test on the third generator's test videos. Each ground-truth annotation
+belongs to one video, so no test annotation is seen in training. \\
+Statistics & 1{,}000 paired bootstrap resamples of videos (prompts for
+RAGTruth), percentile intervals. \\
 \bottomrule
 \end{tabular}
-\caption{Baseline AUC by split for the surface feature families. The
-held-out-generator rows are the held-out-Gemini fold, not the three-fold mean.
-Standard and held-out-strategy AUCs are mixed over generators, and the
-held-out-generator AUC is within Gemini, so rows are not directly comparable.
-Removing the source and strategy identity indicators (surface-noid) leaves
-scene fabrication at 0.811 under the standard split, because style is
-recoverable from the text itself.}
-\label{tab:noid}
+\caption{Detector settings. No hyperparameter was tuned on any test fold.}
+\label{tab:repro}
 \end{table*}
-
-\section{The Judge-Pair Confound}
-\label{app:confound}
-
-The pair agreements are in Table~\ref{tab:confound} and the
-within-judge axis rates in Table~\ref{tab:withinjudge}. Both failures of the
-within-judge reproduction fall on the GPT judge and on fabrication types, where
-it flags nearly everything it sees ($92.0\%$ and $96.1\%$ on scene
-fabrication) and cannot discriminate. The Claude-versus-Gemini fabrication
-ordering rests on a 4 to 7 point within-judge margin and is judge-dependent;
-the two orderings involving GPT, at 29 to 41 points and reproduced by every
-judge, are robust. Appendix~\ref{app:fixedjudge} reaches the same conclusion
-with a single external judge.
-
-\begin{table*}[t]
-\centering\footnotesize
-\begin{tabular}{llrrr}
-\toprule
-Source LLM & Judged by & H1 & H5 & overall \\
-\midrule
-Claude & GPT + Gemini    & 0.850 & 0.845 & 0.809 \\
-GPT    & Claude + Gemini & 0.415 & 0.475 & 0.580 \\
-Gemini & Claude + GPT    & 0.148 & 0.138 & 0.614 \\
-\bottomrule
-\end{tabular}
-\caption{Judge-pair agreement. The pairs differ by a factor of five on the
-fabrication types; within-judge rates are in Table~\ref{tab:withinjudge}.}
-\label{tab:confound}
-\end{table*}
-
-\begin{table*}[t]
-\centering\footnotesize
-\begin{tabular}{llrrrl}
-\toprule
-Judge & Source LLM & Fabrication & Omission & Distortion & Dominant \\
-\midrule
-Claude & GPT    & 28.6 & 55.7 & 42.7 & omission \\
-Claude & Gemini & 66.7 & 54.3 & 39.8 & fabrication \\
-GPT    & Claude & 77.8 & 41.7 & 36.0 & fabrication \\
-GPT    & Gemini & 79.2 & 49.4 & 38.1 & fabrication \\
-Gemini & Claude & 72.7 & 44.5 & 26.8 & fabrication \\
-Gemini & GPT    & 44.1 & 53.1 & 33.1 & omission \\
-\bottomrule
-\end{tabular}
-\caption{Within-judge axis rates (\%). Each judge scores exactly two source
-LLMs, so holding the judge fixed isolates the source.}
-\label{tab:withinjudge}
-\end{table*}
-
-\section{Transfer With the Judge Held Fixed}
-\label{app:fixedjudge}
-
-\paragraph{Within-judge transfer.} Each judge scores exactly two source LLMs.
-For each judge we train TF-IDF (vocabulary fitted on training text) on its
-labels for one source's training videos and test on its labels for the other
-source's test videos, against a baseline that tests on the same source's test
-videos. The judge never changes. Table~\ref{tab:withinjudgetransfer} gives the
-six transfers; the drop is transfer minus baseline, so the two scores come
-from different test reports. The AND and OR aggregation
-rules give the same mixed-comparison ratio under the panel ($3.24$
-$[2.21, 5.22]$ and $3.19$ $[2.13, 5.22]$).
-
-\begin{table*}[t]
-\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{llrrrr}
-\toprule
-Judge & Train $\rightarrow$ test & fabrication & omission & distortion & ratio \\
-\midrule
-Claude & GPT $\rightarrow$ Gemini  & $-$0.079 & $-$0.151 & $-$0.146 & 0.52 [0.28, 0.81] \\
-Claude & Gemini $\rightarrow$ GPT  & $-$0.177 & $-$0.100 & $-$0.178 & 1.00 [0.75, 1.29] \\
-GPT    & Claude $\rightarrow$ Gemini & $-$0.268 & $-$0.023 & $-$0.086 & 3.12 [1.92, 5.82] \\
-GPT    & Gemini $\rightarrow$ Claude & $-$0.043 & $-$0.122 & $-$0.048 & 0.35 [$-$0.15, 1.04] \\
-Gemini & Claude $\rightarrow$ GPT  & $-$0.191 & $-$0.036 & $-$0.025 & 5.32 [2.20, 33.6] \\
-Gemini & GPT $\rightarrow$ Claude  & $-$0.009 & $-$0.111 & $-$0.132 & 0.07 [$-$0.17, 0.29] \\
-\midrule
-\multicolumn{2}{l}{Mean of six} & $-$0.128 & $-$0.090 & $-$0.102 & 1.25 [1.08, 1.47] \\
-\bottomrule
-\end{tabular}
-\caption{Within-judge transfer. Drops in AUC by axis, with the ratio of the
-fabrication drop to the larger other drop and video-clustered 95\% intervals.}
-\label{tab:withinjudgetransfer}
-\end{table*}
-
-\paragraph{A single external judge.} Qwen3.8-27B, run 4-bit with the panel's
-rubric, labelled a crossed sample: for each of the 807 videos one prompting
-strategy (balanced across the eight) and the reports of all three sources,
-2{,}419 reports, plus the 130 human-validated reports. It was run twice: once
-with the panel's $1{,}500$- and $3{,}000$-character limits on the annotation and
-the report (\emph{capped}), and once without them (\emph{full}), where a
-memory guard of $48{,}000$ characters still cuts 31 very long reports. TF-IDF,
-with its vocabulary fitted on training text, was then trained and tested on the
-crossed sample with Qwen's labels and with the released panel labels for the
-identical reports, under five-fold cross-validation grouped by video. In each
-fold the seen model is trained on the training-fold reports of all three
-sources and the unseen model on those of the other two, and both score the
-held-out source's test-fold reports. Table~\ref{tab:qwendet} gives the result.
-
-\begin{table*}[t]
-\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{llrrrlr}
-\toprule
-Labels & Axis & mixed & seen & unseen & loss (seen $-$ unseen) & mixed comparison \\
-\midrule
-\multirow{3}{*}{Qwen, full reports} & fabrication & 0.828 & 0.755 & 0.652 & 0.103 [0.087, 0.118] & 0.176 \\
- & omission & 0.850 & 0.844 & 0.777 & 0.067 [0.056, 0.079] & 0.073 \\
- & distortion & 0.841 & 0.828 & 0.750 & 0.078 [0.068, 0.087] & 0.090 \\
-\midrule
-\multirow{3}{*}{Qwen, capped reports} & fabrication & 0.820 & 0.751 & 0.651 & 0.100 [0.085, 0.114] & 0.169 \\
- & omission & 0.844 & 0.838 & 0.741 & 0.097 [0.082, 0.112] & 0.103 \\
- & distortion & 0.828 & 0.815 & 0.724 & 0.091 [0.079, 0.102] & 0.104 \\
-\midrule
-\multirow{3}{*}{Panel (released)} & fabrication & 0.877 & 0.788 & 0.623 & 0.164 [0.142, 0.183] & 0.254 \\
- & omission & 0.844 & 0.841 & 0.753 & 0.088 [0.074, 0.101] & 0.091 \\
- & distortion & 0.787 & 0.770 & 0.681 & 0.089 [0.075, 0.102] & 0.106 \\
-\bottomrule
-\end{tabular}
-\caption{The same 2{,}419 reports and folds under three labellings. Fixed-test
-ratios: $1.33$ $[1.11, 1.56]$ for Qwen on full reports, $1.02$ $[0.84, 1.20]$ on
-capped reports and $1.85$ $[1.51, 2.09]$ for the panel; the fabrication loss
-minus the mean of the other two is $0.031$ $[0.016, 0.046]$, $0.006$
-$[-0.010, 0.022]$ and $0.076$ $[0.053, 0.097]$. Under the mixed comparison the
-ratios are $1.95$ $[1.72, 2.24]$, $1.62$ $[1.37, 1.80]$ and $2.41$
-$[2.07, 2.78]$.}
-\label{tab:qwendet}
-\end{table*}
-
-\begin{table*}[t]
-\centering\footnotesize
-\begin{tabular}{lrrrrr}
-\toprule
- & & \multicolumn{2}{c}{$\kappa$ Qwen vs.\ human} & & \\
-\cmidrule(lr){3-4}
-Type & $n$ & full & capped & $\kappa$ panel vs.\ human & $\kappa$ Qwen (full) vs.\ panel \\
-\midrule
-H1 & 62  & 0.335 & 0.313 & 0.173 & 0.344 \\
-H2 & 99  & 0.553 & 0.474 & 0.631 & 0.488 \\
-H3 & 110 & 0.584 & 0.451 & 0.495 & 0.631 \\
-H4 & 103 & 0.472 & 0.369 & 0.622 & 0.487 \\
-H5 & 64  & 0.089 & 0.032 & 0.564 & 0.463 \\
-H6 & 84  & 0.388 & 0.272 & 0.588 & 0.524 \\
-\bottomrule
-\end{tabular}
-\caption{Agreement of Qwen and of the released panel labels with the human
-consensus (rater-agreed reports), and of Qwen with the panel on the crossed
-sample. Reading the full report raises Qwen's agreement with the human
-consensus on every type; it remains near zero on H5.}
-\label{tab:qwenagree}
-\end{table*}
-
-Source rates on the crossed sample (fabrication, omission, distortion, \%):
-under Qwen with full reports, Claude 62.1, 43.5, 43.9; GPT 23.9, 63.3, 47.8;
-Gemini 59.9, 47.1, 40.0. Under the panel, Claude 72.2, 36.9, 23.3; GPT 23.3,
-47.1, 28.3; Gemini 61.7, 45.6, 30.4. Under Qwen's full-report labels the
-generator-only baseline reaches $56\%$, $64\%$ and $53\%$ of TF-IDF's
-above-chance AUC on H1, H5 and H6, against $20\%$, $20\%$ and $22\%$ on H2, H3
-and H4.
-
-
-
-\section{Label-Source Divergence, All Features}
-\label{app:divergence}
-Table~\ref{tab:artifact} tests whether report length predicts the panel label more strongly than the human label. Table~\ref{tab:divergencefull} repeats the test for three other single features: the novel-content, missing-reference and hedging rates.
-
-\begin{table*}[t]
-\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrrrr}
-\toprule
-Type & vs.\ panel & vs.\ human & Gap & Adjusted gap \\
-\midrule
-H1 Scene Fabrication       & 0.651 & 0.566 & $+$0.085 [$-$0.13, 0.30] & $+$0.264 [0.03, 0.48] \\
-H4 Severity Minimization   & 0.453 & 0.275 & $+$0.178 [0.03, 0.33] & $+$0.156 [0.04, 0.31] \\
-H3 Crime Missed            & 0.493 & 0.390 & $+$0.103 [$-$0.04, 0.24] & $+$0.048 [$-$0.13, 0.23] \\
-H2 Crime Misclassification & 0.566 & 0.608 & $-$0.042 [$-$0.19, 0.09] & $+$0.028 [$-$0.07, 0.14] \\
-H5 Entity Fabrication      & 0.672 & 0.800 & $-$0.129 [$-$0.30, 0.01] & $-$0.022 [$-$0.16, 0.10] \\
-H6 Phantom Actors          & 0.700 & 0.668 & $+$0.032 [$-$0.10, 0.17] & $-$0.089 [$-$0.21, 0.03] \\
-\bottomrule
-\end{tabular}
-\caption{Does report length predict the panel label or the human label?
-AUC of report word count against the released panel label (all 130 reports)
-and the human consensus (reports where both raters agree), with the gap and
-its video-clustered 95\% interval. The adjusted gap uses length residualised on
-source LLM, prompting strategy and truncation. Other features are in
-Appendix~\ref{app:divergence}.}
-\label{tab:artifact}
-\end{table*}
-
-
-\begin{table*}[t]
-\centering\footnotesize
-\begin{tabular}{lrrrrrr}
-\toprule
-Type & \multicolumn{2}{c}{novel rate} & \multicolumn{2}{c}{missing rate} & \multicolumn{2}{c}{hedging rate} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
- & panel & human & panel & human & panel & human \\
-\midrule
-H1 Scene Fabrication       & 0.527 & 0.546 & 0.387 & 0.536 & 0.426 & 0.451 \\
-H2 Crime Misclassification & 0.615 & 0.600 & 0.530 & 0.565 & 0.493 & 0.573 \\
-H3 Crime Missed            & 0.703 & 0.644 & 0.700 & 0.692 & 0.538 & 0.547 \\
-H4 Severity Minimization   & 0.570 & 0.661 & 0.627 & 0.730 & 0.644 & 0.636 \\
-H5 Entity Fabrication      & 0.502 & 0.595 & 0.342 & 0.342 & 0.433 & 0.577 \\
-H6 Phantom Actors          & 0.596 & 0.607 & 0.442 & 0.450 & 0.370 & 0.450 \\
-\bottomrule
-\end{tabular}
-\caption{AUC of each single feature against the released panel label and
-against the human label, on the 130-report subset. Table~\ref{tab:artifact}
-reports the report-length column. The reference-conditioned features do not
-diverge in the panel's favour: on scene fabrication the missing-reference rate
-predicts the human label better than the panel's ($0.536$ against $0.387$).}
-\label{tab:divergencefull}
-\end{table*}
-
-\section{Feature Sets Under Leave-One-Source-Out}
-\label{app:features}
-Table~\ref{tab:grounded} gives held-out-generator AUC by axis for every feature set and encoder, averaged over the three folds.
-
-\begin{table*}[t]
-\centering\small
-\begin{tabular}{lrrrrr}
-\toprule
-Features & Fabrication & Omission & Distortion & \textsc{macro} & ANY \\
-\midrule
-surface             & 0.616 & 0.507 & 0.546 & 0.575 & 0.651 \\
-nli-grounded        & 0.599 & 0.625 & 0.526 & 0.579 & 0.632 \\
-embed               & 0.670 & 0.719 & 0.657 & 0.674 & 0.595 \\
-TF-IDF               & 0.686 & 0.793 & 0.744 & 0.723 & 0.566 \\
-grounded            & 0.679 & 0.577 & 0.587 & 0.631 & 0.702 \\
-grounded+surface    & 0.691 & 0.607 & 0.599 & 0.646 & 0.652 \\
-\midrule
-DeBERTa-v3, 512     & \textbf{0.776} & \textbf{0.888} & \textbf{0.850} & \textbf{0.820} & \textbf{0.729} \\
-ModernBERT, 1{,}280 & 0.707 & 0.775 & 0.725 & 0.724 & 0.644 \\
-ModernBERT, 2{,}048 & 0.729 & 0.803 & 0.742 & 0.746 & 0.642 \\
-\midrule
-Qwen3.8-27B, prompted & 0.677 & 0.839 & 0.820 & 0.779 & n/a \\
-\bottomrule
-\end{tabular}
-\caption{Feature sets and encoders under leave-one-source-out, averaged over
-the three folds. Axis scores are the mean per-type AUC within the axis. Among
-the linear detectors, reference-conditioned features give the highest binary
-AUC; the strongest fine-tuned encoder, which receives the report and ground-truth annotation, exceeds them. The surface row's
-binary AUC is lifted by the held-out-Claude fold, where 99\% of reports carry
-some hallucination. The prompted Qwen detector has no binary AUC (n/a) because it flags most reports (Table~\ref{tab:familiesmixed}).}
-\label{tab:grounded}
-\end{table*}
-
-\section{Robustness Checks}
-\label{app:robust}
-
-\paragraph{Video partitions.} Five further random video partitions of the
-standard split give per-type AUCs within an SD of $0.017$ (fabrication axis
-$0.005$) of the reference split.
-
-\paragraph{Base-rate fraction across partitions and aggregation.} Refitting
-the base rate and TF-IDF on each of the six video partitions, the fraction
-varies by an SD of at most $0.043$ (H2) and $0.034$ on the fabrication types:
-H1 $0.68$ to $0.74$, H5 $0.64$ to $0.73$, H6 $0.45$ to $0.53$, H3 $0.08$ to
-$0.16$. Aggregated to axes before forming the ratio, it is $0.63$
-$[0.59, 0.67]$ for fabrication, $0.33$ $[0.27, 0.38]$ for distortion and $0.13$
-$[0.07, 0.18]$ for omission, so the ordering does not depend on aggregating by
-type or by axis.
-
-\paragraph{Panel against each rater, all reports.} Table~\ref{tab:reliability}
-scores the panel against the rater consensus on the agreed subset. Against each
-rater separately on all 130 reports, the panel's mean $\kappa$ is $0.19$
-$[0.10, 0.26]$ for H1, $0.28$ $[0.16, 0.39]$ for H5 and $0.37$ $[0.26, 0.50]$
-for H6, against $0.44$ to $0.47$ on the other three types. On H5 and H6 the
-panel agrees with either rater at least as well as the raters agree with each
-other ($0.08$ and $0.19$), but the agreement is lopsided (H5: $0.45$ with one
-rater, $0.11$ with the other). On this measure all three fabrication types
-are low-reliability, which is why the macro excluding H1, H5 and H6 is reported
-alongside the headline.
-
-\paragraph{Length within video.} Adding video fixed effects to the length
-adjustment of Table~\ref{tab:artifact} leaves only within-video variation
-(88 reports in videos with more than one report). Length then predicts neither
-label on scene fabrication (panel $0.52$, human $0.42$, gap $+0.105$
-$[-0.11, 0.31]$) nor severity minimization (gap $+0.066$ $[-0.09, 0.24]$). The
-association therefore runs between videos: longer reports describe different
-videos, not the same video at greater length.
 
 \section{RAGTruth}
 \label{app:ragtruth}
+
+This appendix supports Section~\ref{sec:validation}: Table~\ref{tab:ragtruth} gives the generator-only share, Table~\ref{tab:ragtruthfixed} fixed-test scoring and Table~\ref{tab:ragtruthtask} the results inside each task.
 
 RAGTruth \citep{niu2024ragtruth} has six generators (GPT-3.5, GPT-4,
 Llama-2 7B, 13B and 70B, Mistral-7B) answering the same 2{,}965 prompts across
@@ -569,9 +466,9 @@ any      & 0.815 & 0.785 & $-$0.030 [$-$0.047, $-$0.015] & 70\% [64, 76] \\
 \toprule
 Label & mixed & seen & unseen & mixing inflation & mixed comparison & loss (seen $-$ unseen) \\
 \midrule
-baseless & 0.777 & 0.700 & 0.716 & 0.077 [0.053, 0.102] & 0.061 [0.035, 0.088] & $-$0.016 [$-$0.039, 0.007] \\
-conflict & 0.836 & 0.802 & 0.806 & 0.033 [0.014, 0.056] & 0.030 [0.009, 0.053] & $-$0.004 [$-$0.020, 0.011] \\
-any & 0.814 & 0.763 & 0.784 & 0.051 [0.035, 0.067] & 0.030 [0.014, 0.048] & $-$0.021 [$-$0.036, $-$0.005] \\
+baseless & 0.777 & 0.697 & 0.716 & 0.080 [0.055, 0.105] & 0.061 [0.035, 0.089] & $-$0.019 [$-$0.042, 0.005] \\
+conflict & 0.836 & 0.802 & 0.807 & 0.034 [0.014, 0.056] & 0.029 [0.008, 0.052] & $-$0.004 [$-$0.021, 0.010] \\
+any & 0.815 & 0.768 & 0.785 & 0.047 [0.031, 0.063] & 0.030 [0.014, 0.048] & $-$0.016 [$-$0.031, $-$0.001] \\
 \bottomrule
 \end{tabular}
 \caption{RAGTruth under fixed-test scoring. Seen: the model trained on all six
@@ -585,104 +482,47 @@ Table~\ref{tab:ragtruthfixed} scores the seen and the unseen model on the same
 responses. The apparent drop under the mixed comparison equals the mixing
 inflation within error, and no loss remains on fixed responses; for the
 \emph{any} label the unseen model scores slightly higher, which we do not
-interpret. The difference between the baseless and conflict losses is $-0.012$
-$[-0.039, 0.017]$. Holding out one Llama-2 model leaves two siblings in
+interpret. Holding out one Llama-2 model leaves two siblings in
 training, which should dampen any transfer loss; the generator prevalences
 range from $7\%$ (GPT-3.5) to $46\%$ (Mistral) on baseless information.
 
-\section{Reproducibility Details}
-\label{app:repro}
-Table~\ref{tab:repro} lists the settings of every detector, the splits and the statistical procedure. The code and all outputs are in the released artifact.
+\paragraph{Exact split and tasks.} Applying the split of Appendix~\ref{app:split} to baseless information, the between term is 0.048 [0.039, 0.057] and the weighting term 0.032 [0.010, 0.052]: about three fifths of the RAGTruth inflation comes from ranking generators against each other, whereas in our corpus the between term exceeds the inflation. Table~\ref{tab:ragtruthtask} repeats the analysis inside each of the three tasks, with the same models. In data-to-text, where every generator has at least 13 positive test responses, the inflation is 0.160, almost all of it a between term, and the mixed comparison would report a loss of 0.191 where fixed responses give 0.031. Within one generator, the AUC is 0.697 over all tasks but 0.602, 0.630 and 0.451 inside the tasks, so the task acts on RAGTruth as the prompting strategy does in our corpus. In question answering and summarization some generators have as few as one positive test response, so their within-generator AUCs are unstable and the intervals are wide; we do not interpret those two columns.
 
 \begin{table*}[t]
 \centering\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{p{0.2\textwidth}p{0.74\textwidth}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
 \toprule
-Linear & scikit-learn logistic regression, balanced class weights, L2, $C=1$,
-lbfgs, 2{,}000 iterations; TF-IDF word 1--2 grams, 20{,}000 features,
-min\_df 5, sublinear tf. Deterministic given the split. \\
-Encoders & DeBERTa-v3-base (512 tokens) and ModernBERT-base (1{,}280 and
-2{,}048); report and ground-truth annotation as a sentence pair truncated to the maximum
-length; shared encoder with six per-type heads and one binary head; BCE with
-positive weights matching the linear class weights; AdamW, learning rate
-$2\times10^{-5}$, batch 8, 2 epochs, linear schedule with $6\%$ warm-up;
-bf16 where supported. The final checkpoint is evaluated; no validation-based
-selection. Seeds 42, 43, 44 for DeBERTa; 42 and 43 for ModernBERT (1{,}280). \\
-Prompted & Qwen3.8-27B, 4-bit NF4, greedy decoding, 64 new tokens, the panel
-rubric, ground-truth annotation capped at 1{,}500 and report at 3{,}000 characters. \\
-Splits & Standard: 563 / 117 / 127 videos, all 24 reports of a video in one
-partition, seed 42. Held-out source: train on two sources, test on the third.
-Strict: held-out source restricted to standard training and test videos.
-Each ground-truth annotation belongs to one video, so under the standard and strict splits
-no test annotation is seen in training; under held-out source the input is
-held fixed by design and only the source changes. \\
-Statistics & 1{,}000 paired bootstrap resamples of videos (prompts for
-RAGTruth), percentile intervals. \\
+Quantity & all tasks & data-to-text & question answering & summarization \\
+\midrule
+mixed AUC & 0.777 [0.753, 0.800] & 0.762 [0.728, 0.792] & 0.763 [0.713, 0.810] & 0.591 [0.536, 0.646] \\
+seen (within generator) & 0.697 [0.661, 0.734] & 0.602 [0.557, 0.643] & 0.630 [0.550, 0.762] & 0.451 [0.382, 0.623] \\
+unseen (within generator) & 0.716 [0.677, 0.753] & 0.571 [0.526, 0.614] & 0.617 [0.533, 0.732] & 0.445 [0.381, 0.607] \\
+mixing inflation & 0.080 [0.055, 0.105] & 0.160 [0.127, 0.196] & 0.133 [0.019, 0.193] & 0.140 [0.008, 0.190] \\
+\quad between term & 0.048 [0.039, 0.057] & 0.146 [0.117, 0.177] & 0.075 [0.053, 0.096] & 0.040 [0.019, 0.061] \\
+\quad weighting term & 0.032 [0.010, 0.052] & 0.014 [$-$0.003, 0.032] & 0.057 [$-$0.054, 0.113] & 0.101 [$-$0.029, 0.147] \\
+mixed comparison & 0.061 [0.035, 0.089] & 0.191 [0.152, 0.234] & 0.145 [0.052, 0.207] & 0.146 [0.017, 0.192] \\
+loss (seen $-$ unseen) & $-$0.019 [$-$0.042, 0.005] & 0.031 [0.003, 0.059] & 0.013 [$-$0.004, 0.042] & 0.005 [$-$0.019, 0.036] \\
+\midrule
+test responses / positive & 2{,}700 / 638 & 900 / 377 & 900 / 138 & 900 / 123 \\
+positives per generator & 19 to 166 & 13 to 99 & 1 to 46 & 1 to 61 \\
 \bottomrule
 \end{tabular}
-\caption{Detector settings. No hyperparameter was tuned on any test fold.}
-\label{tab:repro}
+\caption{RAGTruth, baseless information, for all test responses and inside each task, with prompt-clustered 95\% intervals. The models are those of Table~\ref{tab:ragtruthfixed}, trained on all tasks.}
+\label{tab:ragtruthtask}
 \end{table*}
-
-\section{A Worked Example}
-\label{app:example}
-
-Video \texttt{Robbery027}, chain-of-thought prompting. The ground-truth annotation describes
-a man with a gun threatening another at a shop counter, people lying down, and
-a man in a gray shirt kicking two others. The three reports differ
-in kind. Claude's runs to 4{,}274 characters of structured timeline, opening
-with granular scene details (a camera channel label, a plaid blanket on the
-wall) that the ground-truth annotation does not mention; both of its judges
-mark scene and entity fabrication. GPT's runs to 934 characters and
-declines to classify, stating that no incident details were provided; both of
-its judges mark the crime as missed. Gemini's runs to 5{,}091 characters and,
-like Claude's, is marked for scene and entity fabrication.
-
-With Claude in training, TF-IDF scores Claude's report $0.93$ for scene
-fabrication, GPT's $0.01$ and Gemini's $0.62$, the correct ordering. With Claude
-held out, Claude's report scores $0.24$, below the average for reports on that
-fold that carry no scene-fabrication label. The pattern is general: on the held-out-Claude fold, reports
-with and without a scene-fabrication label average $0.55$ and $0.52$, against
-$0.93$ and $0.23$ when Claude is in training. Once the detector cannot tell that
-a long, timestamped, heavily detailed report came from the source that usually
-fabricates, it has little else to go on.
-
-\section{Held-Out Generation}
-\label{app:xgen}
-\label{app:heldoutgen}
-
-Leave-one-source-out withholds a model family. A deployment meets a narrower
-change, a version update within one family, which the corpus cannot pose
-because every report comes from one generation. A pilot reported by
-\citet{adeniran2026beyond} ran the same eight-technique protocol on the
-previous generation of each family (Claude Sonnet 4, GPT-4o, Gemini 2.0 Flash)
-over 19 videos, 15 of which are also in our corpus.
-
-We train TF-IDF on current-generation reports of the other 792 videos and test
-on the 456-report pilot restricted to those 15 videos, 360 reports. The split
-is video-disjoint, so the task, the videos and the label scheme are fixed and
-only the generation changes. Pilot labels are rebuilt from the raw per-judge
-verdicts under the same conjunctive rule as the released labels.
-
-
-
-Binary AUC is $0.609$ $[0.550, 0.666]$. By axis: fabrication $0.704$, omission
-$0.791$, distortion $0.763$, against $0.876$, $0.854$ and $0.797$ in
-distribution under the mixed comparison. At 360 reports the
-fabrication and omission intervals overlap, and judges change with the
-generation too, so this is exploratory corroboration, not independent
-confirmation.
 
 \section{FaithBench}
 \label{app:faithbench}
+
+This appendix supports Section~\ref{sec:validation}: Table~\ref{tab:faithbench} gives the mixed comparison and Table~\ref{tab:faithbenchfixed} fixed-test scoring.
 
 FaithBench \citep{bao2025faithbench} holds 800 summaries written by ten LLMs
 from eight families for the same 80 source documents, each labelled by expert
 annotators; we label a summary hallucinated when its worst annotation is
 \emph{Unwanted} ($60.6\%$ of summaries). Splits are document-disjoint over five
-folds. The standard split keeps every LLM in training; the strict split also
-holds one LLM out of training and tests on it ($10 \times 5$ folds). Detectors
+folds. The seen model keeps every LLM in training; the unseen model also
+holds one LLM out of training and is tested on it ($10 \times 5$ folds). Detectors
 match Section~\ref{sec:mitigation}, with the source document as the reference.
 AUC is computed on pooled out-of-fold predictions, with 95\% intervals from
 1{,}000 resamples of the 80 documents.
@@ -691,7 +531,7 @@ AUC is computed on pooled out-of-fold predictions, with 95\% intervals from
 \centering\small
 \begin{tabular}{lrrr}
 \toprule
-Detector & standard & strict & drop [95\% CI] \\
+Detector & seen & unseen & drop [95\% CI] \\
 \midrule
 TF-IDF           & 0.603 & 0.574 & $-$0.028 [$-$0.049, $-$0.009] \\
 TF-IDF +bal      & 0.597 & 0.571 & $-$0.026 [$-$0.047, $-$0.006] \\
@@ -700,7 +540,7 @@ TF-IDF +ref      & 0.630 & 0.612 & $-$0.018 [$-$0.030, $-$0.005] \\
 TF-IDF +ref +bal & 0.626 & 0.608 & $-$0.017 [$-$0.030, $-$0.004] \\
 \bottomrule
 \end{tabular}
-\caption{FaithBench under the standard and strict splits, with one AUC over
+\caption{FaithBench for the seen and the unseen model, with one AUC over
 the summaries of all ten LLMs (mixed comparison).}
 \label{tab:faithbench}
 \end{table*}
@@ -719,13 +559,13 @@ TF-IDF +ref +bal & 0.628 & 0.617 & 0.011 [$-$0.001, 0.023] \\
 \bottomrule
 \end{tabular}
 \caption{FaithBench under fixed-test scoring: AUC within each LLM's summaries,
-mean of ten LLMs, for the standard and the strict predictions. Every interval
+mean of ten LLMs, for the model that saw the LLM and the model that did not. Every interval
 includes zero.}
 \label{tab:faithbenchfixed}
 \end{table*}
 
 A classifier names which of the ten LLMs wrote a summary with accuracy $0.551$,
-against a chance rate of $0.100$, so the source is recoverable here too. Because
+against a chance rate of $0.100$, so the generator is recoverable here too. Because
 detectors are near chance even in distribution, as the benchmark's authors
 report, there is little signal for a shortcut to supply: the text-blind base
 rate reaches $0.564$, and its fraction of TF-IDF's above-chance AUC, $0.62$,
@@ -735,11 +575,156 @@ little because the ten LLMs' hallucination rates are closer together than in
 (Table~\ref{tab:faithbenchfixed}) no detector shows a loss distinguishable from
 zero, so FaithBench neither supports nor contradicts a transfer loss.
 
+\section{Robustness Checks}
+\label{app:robust}
+
+This appendix reports four checks of the results in Sections~\ref{sec:corpusstats} and~\ref{sec:shortcut}; it has no tables.
+
+\paragraph{Video partitions.} Five further random video partitions of the
+standard split give per-type AUCs within an SD of $0.017$ (fabrication axis
+$0.005$) of the reference split.
+
+\paragraph{Base-rate fraction across partitions and aggregation.} Refitting
+the base rate and TF-IDF on each of the six video partitions, the fraction
+varies by an SD of at most $0.043$ (H2) and $0.034$ on the fabrication types:
+H1 $0.68$ to $0.74$, H5 $0.64$ to $0.73$, H6 $0.45$ to $0.53$, H3 $0.08$ to
+$0.16$. Aggregated to axes before forming the ratio, it is $0.63$
+$[0.59, 0.67]$ for fabrication, $0.33$ $[0.27, 0.38]$ for distortion and $0.13$
+$[0.07, 0.18]$ for omission, so the ordering does not depend on aggregating by
+type or by axis.
+
+\paragraph{Panel against each rater, all reports.} Table~\ref{tab:reliability}
+scores the panel against the rater consensus on the agreed subset. Against each
+rater separately on all 130 reports, the panel's mean $\kappa$ is $0.19$
+$[0.10, 0.26]$ for H1, $0.28$ $[0.16, 0.39]$ for H5 and $0.37$ $[0.26, 0.50]$
+for H6, against $0.44$ to $0.47$ on the other three types. On H5 and H6 the
+panel agrees with either rater at least as well as the raters agree with each
+other ($0.08$ and $0.19$), but the agreement is lopsided (H5: $0.45$ with one
+rater, $0.11$ with the other). On this measure all three fabrication types
+are low-reliability, which is why the macro excluding H1, H5 and H6 is reported
+alongside the headline.
+
+\paragraph{Length within video.} Adding video fixed effects to the length
+adjustment of Table~\ref{tab:artifact} leaves only within-video variation
+(88 reports in videos with more than one report). Length then predicts neither
+label on scene fabrication (panel $0.52$, human $0.42$, gap $+0.105$
+$[-0.11, 0.31]$) nor severity minimization (gap $+0.066$ $[-0.09, 0.24]$). The
+association therefore runs between videos: longer reports describe different
+videos, not the same video at greater length.
+
+\section{The Judge-Pair Confound}
+\label{app:confound}
+
+This appendix supports Section~\ref{sec:confound} with the agreement of each judge pair and the rates each judge assigns.
+
+The pair agreements are in Table~\ref{tab:confound} and the
+within-judge axis rates in Table~\ref{tab:withinjudge}. Both failures of the
+within-judge reproduction fall on the GPT judge and on fabrication types, where
+it flags nearly everything it sees ($92.0\%$ and $96.1\%$ on scene
+fabrication) and cannot discriminate. The Claude-versus-Gemini fabrication
+ordering rests on a 4 to 7 point within-judge margin and is judge-dependent;
+the two orderings involving GPT, at 29 to 41 points and reproduced by every
+judge, are robust. Appendix~\ref{app:fixedjudge} reaches the same conclusion
+with a single external judge.
+
+\begin{table*}[t]
+\centering\footnotesize
+\begin{tabular}{llrrr}
+\toprule
+Generator & Judged by & H1 & H5 & overall \\
+\midrule
+Claude & GPT + Gemini    & 0.850 & 0.845 & 0.809 \\
+GPT    & Claude + Gemini & 0.415 & 0.475 & 0.580 \\
+Gemini & Claude + GPT    & 0.148 & 0.138 & 0.614 \\
+\bottomrule
+\end{tabular}
+\caption{Judge-pair agreement. The pairs differ by a factor of five on the
+fabrication types; within-judge rates are in Table~\ref{tab:withinjudge}.}
+\label{tab:confound}
+\end{table*}
+
+\begin{table*}[t]
+\centering\footnotesize
+\begin{tabular}{llrrrl}
+\toprule
+Judge & Generator & Fabrication & Omission & Distortion & Dominant \\
+\midrule
+Claude & GPT    & 28.6 & 55.7 & 42.7 & omission \\
+Claude & Gemini & 66.7 & 54.3 & 39.8 & fabrication \\
+GPT    & Claude & 77.8 & 41.7 & 36.0 & fabrication \\
+GPT    & Gemini & 79.2 & 49.4 & 38.1 & fabrication \\
+Gemini & Claude & 72.7 & 44.5 & 26.8 & fabrication \\
+Gemini & GPT    & 44.1 & 53.1 & 33.1 & omission \\
+\bottomrule
+\end{tabular}
+\caption{Within-judge axis rates (\%). Each judge scores exactly two
+generators, so holding the judge fixed isolates the generator.}
+\label{tab:withinjudge}
+\end{table*}
+
+\section{Divergence Between Panel and Human Labels}
+\label{app:divergence}
+
+This appendix supports Section~\ref{sec:confound} by comparing how single features predict the panel label and the human label.
+
+Table~\ref{tab:artifact} tests whether report length predicts the panel label more strongly than the human label. Table~\ref{tab:divergencefull} repeats the test for three other single features: the novel-content, missing-reference and hedging rates.
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrr}
+\toprule
+Type & vs.\ panel & vs.\ human & Gap & Adjusted gap \\
+\midrule
+H1 Scene Fabrication       & 0.651 & 0.566 & $+$0.085 [$-$0.13, 0.30] & $+$0.264 [0.03, 0.48] \\
+H4 Severity Minimization   & 0.453 & 0.275 & $+$0.178 [0.03, 0.33] & $+$0.156 [0.04, 0.31] \\
+H3 Crime Missed            & 0.493 & 0.390 & $+$0.103 [$-$0.04, 0.24] & $+$0.048 [$-$0.13, 0.23] \\
+H2 Crime Misclassification & 0.566 & 0.608 & $-$0.042 [$-$0.19, 0.09] & $+$0.028 [$-$0.07, 0.14] \\
+H5 Entity Fabrication      & 0.672 & 0.800 & $-$0.129 [$-$0.30, 0.01] & $-$0.022 [$-$0.16, 0.10] \\
+H6 Phantom Actors          & 0.700 & 0.668 & $+$0.032 [$-$0.10, 0.17] & $-$0.089 [$-$0.21, 0.03] \\
+\bottomrule
+\end{tabular}
+\caption{Does report length predict the panel label or the human label?
+AUC of report word count against the released panel label (all 130 reports)
+and the human consensus (reports where both raters agree), with the gap and
+its video-clustered 95\% interval. The adjusted gap uses length residualised on
+generator, prompting strategy and truncation. Other features are in
+Appendix~\ref{app:divergence}.}
+\label{tab:artifact}
+\end{table*}
+
+
+\begin{table*}[t]
+\centering\footnotesize
+\begin{tabular}{lrrrrrr}
+\toprule
+Type & \multicolumn{2}{c}{novel rate} & \multicolumn{2}{c}{missing rate} & \multicolumn{2}{c}{hedging rate} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & panel & human & panel & human & panel & human \\
+\midrule
+H1 Scene Fabrication       & 0.527 & 0.546 & 0.387 & 0.536 & 0.426 & 0.451 \\
+H2 Crime Misclassification & 0.615 & 0.600 & 0.530 & 0.565 & 0.493 & 0.573 \\
+H3 Crime Missed            & 0.703 & 0.644 & 0.700 & 0.692 & 0.538 & 0.547 \\
+H4 Severity Minimization   & 0.570 & 0.661 & 0.627 & 0.730 & 0.644 & 0.636 \\
+H5 Entity Fabrication      & 0.502 & 0.595 & 0.342 & 0.342 & 0.433 & 0.577 \\
+H6 Phantom Actors          & 0.596 & 0.607 & 0.442 & 0.450 & 0.370 & 0.450 \\
+\bottomrule
+\end{tabular}
+\caption{AUC of each single feature against the released panel label and
+against the human label, on the 130-report subset. Table~\ref{tab:artifact}
+reports the report-length column. The reference-conditioned features do not
+diverge in the panel's favour: on scene fabrication the missing-reference rate
+predicts the human label better than the panel's ($0.536$ against $0.387$).}
+\label{tab:divergencefull}
+\end{table*}
+
 \section{The Mitigation Against Human Labels}
 \label{app:humancheck}
 
+This appendix supports Section~\ref{sec:validation}: Table~\ref{tab:humancheck} scores the mitigated detectors against human labels.
+
 Detectors are trained as in Section~\ref{sec:mitigation}, on panel labels,
-with one source LLM held out and every video of the 130 human-validated
+with one generator held out and every video of the 130 human-validated
 reports removed from training; each of those reports is then scored by the
 fold that held its own writer out, so neither its writer nor its video was
 seen. The scores are compared with the two human raters' consensus, on the
@@ -767,7 +752,7 @@ video unseen in training, against the human consensus and against the panel.}
 \label{tab:humancheck}
 \end{table*}
 
-Against the human labels, the full fix gains $0.112$ $[0.021, 0.197]$ AUC on
+Against the human labels, reference conditioning with balancing gains $0.112$ $[0.021, 0.197]$ AUC on
 fabrication over TF-IDF, paired over the same resamples, and changes omission by
 $-0.018$ $[-0.071, 0.021]$ and distortion by $0.044$ $[0.000, 0.080]$. With only the
 writer held out, and the videos shared with training, the fabrication gain is
@@ -779,6 +764,8 @@ with H5 and H6.
 
 \section{Video-Based Labels}
 \label{app:video}
+
+This appendix supports Section~\ref{sec:validation} with the labels made by raters who watched the clips (Table~\ref{tab:video}).
 
 Two raters, both doctoral researchers, relabelled the 130 human-validated reports
 while watching the 62 clips. Each rater worked alone from a workbook that showed, for every report,
@@ -812,3 +799,58 @@ annotations, with the video raters' consensus. Spread: the largest minus the
 smallest of the three per-generator differences.}
 \label{tab:video}
 \end{table*}
+
+\section{A Worked Example}
+\label{app:example}
+
+This appendix illustrates the generator shortcut of Section~\ref{sec:shortcut} on one video; it has no tables.
+
+Video \texttt{Robbery027}, chain-of-thought prompting. The ground-truth annotation describes
+a man with a gun threatening another at a shop counter, people lying down, and
+a man in a gray shirt kicking two others. The three reports differ
+in kind. Claude's runs to 4{,}274 characters of structured timeline, opening
+with granular scene details (a camera channel label, a plaid blanket on the
+wall) that the ground-truth annotation does not mention; both of its judges
+mark scene and entity fabrication. GPT's runs to 934 characters and
+declines to classify, stating that no incident details were provided; both of
+its judges mark the crime as missed. Gemini's runs to 5{,}091 characters and,
+like Claude's, is marked for scene and entity fabrication.
+
+With Claude in training, TF-IDF scores Claude's report $0.93$ for scene
+fabrication, GPT's $0.01$ and Gemini's $0.62$, the correct ordering. With Claude
+held out, Claude's report scores $0.24$, below the average for reports on that
+fold that carry no scene-fabrication label. The pattern is general: on the held-out-Claude fold, reports
+with and without a scene-fabrication label average $0.55$ and $0.52$, against
+$0.93$ and $0.23$ when Claude is in training. Once the detector cannot tell that
+a long, timestamped, heavily detailed report came from the generator that usually
+fabricates, it has little else to go on.
+
+\section{Held-Out Generation}
+\label{app:xgen}
+
+This appendix reports an exploratory check on older versions of the three generators, which the main text does not use; it has no tables.
+
+\label{app:heldoutgen}
+
+Holding out a generator withholds a model family. A deployment meets a narrower
+change, a version update within one family, which the corpus cannot pose
+because every report comes from one generation. A pilot reported by
+\citet{adeniran2026beyond} ran the same eight-technique protocol on the
+previous generation of each family (Claude Sonnet 4, GPT-4o, Gemini 2.0 Flash)
+over 19 videos, 15 of which are also in our corpus.
+
+We train TF-IDF on current-generation reports of the other 792 videos and test
+on the 456-report pilot restricted to those 15 videos, 360 reports. The split
+is video-disjoint, so the task, the videos and the label scheme are fixed and
+only the generation changes. Pilot labels are rebuilt from the raw per-judge
+verdicts under the same conjunctive rule as the released labels.
+
+
+
+Binary AUC is $0.609$ $[0.550, 0.666]$. By axis: fabrication $0.704$, omission
+$0.791$, distortion $0.763$, against $0.876$, $0.854$ and $0.797$ in
+distribution under the mixed comparison. At 360 reports the
+fabrication and omission intervals overlap, and judges change with the
+generation too, so this is exploratory corroboration, not independent
+confirmation.
+

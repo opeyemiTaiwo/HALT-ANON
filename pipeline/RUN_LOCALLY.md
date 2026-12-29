@@ -31,7 +31,7 @@ pip install openai pandas scikit-learn tqdm
 
 ## 4. Point it at the data
 
-You need `benchmark_labels.csv.gz` locally — download it from the artifact
+You need `benchmark_labels.csv.gz` locally: download it from the artifact
 repository, or copy it out of Google Drive.
 
 ```bash
@@ -46,7 +46,7 @@ python3 12_llm_detector_api.py --local --n-per-fold 20
 
 Read the `positive rate per type` line it prints for each condition. If every
 type shows 0.00 or 1.00 the model is not discriminating and there is no point
-scaling up — the script warns you explicitly when that happens.
+scaling up; the script warns you explicitly when that happens.
 
 ## 6. Full run
 

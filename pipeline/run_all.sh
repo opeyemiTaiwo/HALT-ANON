@@ -37,4 +37,4 @@ FB="$OUT/FaithBench"
 python3 30_faithbench.py --faithbench "$FB/FaithBench.csv" --out "$OUT/faithbench"
 
 echo; echo "All done. Outputs in $OUT"
-echo "To score your own detector: see 'Evaluate your detector' in pipeline/README.md"
+echo "To score your own detector: see 'Score your own detector' in README.md"
