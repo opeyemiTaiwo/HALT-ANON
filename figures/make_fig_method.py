@@ -129,7 +129,7 @@ for xc in (C1, C2):
 ax.add_patch(Rectangle((0.5, 0.5), 99, 7.1, fc=W_, ec=K, lw=LW_P))
 ax.add_patch(Rectangle((0.5, 0.5), 15, 7.1, fc=G1, ec=K, lw=LW_P))
 ax.text(8, 4.05, "VALIDATION", fontsize=B, weight="bold", color=K, ha="center", va="center")
-for xc, t, s in [(C1, "Human labels", "130 reports · consensus and video-based"), (C2, "Cross-benchmark", "RAGTruth · FaithBench")]:
+for xc, t, s in [(C1, "Human labels", "130 reports · consensus and video-based"), (C2, "Cross-benchmark", "RAGTruth (17,790 responses) · FaithBench (800 summaries)")]:
     ax.text(xc, 5.1, t, fontsize=B, weight="bold", color=K, ha="center", va="center")
     ax.text(xc, 2.7, s, fontsize=S, color=K, ha="center", va="center")
 line([57.5, 57.5], [0.5, 7.6])
